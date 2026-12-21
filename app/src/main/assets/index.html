@@ -104,8 +104,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .ic{width:var(--is);height:var(--is);border-radius:30%;display:grid;place-items:center;transition:transform .2s;overflow:hidden;background:var(--g) center/100% 100% no-repeat;contain:paint}
 .ic svg{width:56%;height:56%;fill:#f6f0ee}
 .ic img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
-.ic.full{background:none}
-.ic.full img{object-fit:cover}
+.ic.full img{width:66%;height:66%;border-radius:24%;object-fit:cover}
+#grid .ic,#dock .ic{box-shadow:0 7px 14px -6px rgba(0,0,0,.4)}
+.gh .ic{box-shadow:0 14px 30px #0009}
 .mini i img{width:100%;height:100%}
 .ic .lt{font:800 calc(var(--is)*.46)/1 system-ui;color:#f6f0ee}
 .ic.cal{color:#f6f0ee;font:700 calc(var(--is)*.46)/1 system-ui;position:relative}
@@ -124,6 +125,19 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #dg{display:grid;grid-template-columns:repeat(var(--cols),1fr);padding-bottom:70px}
 #drawer .app{touch-action:pan-y}
 
+/* ---------- top swipe: the lock screen comes down with the finger ---------- */
+#curt{position:absolute;inset:0;z-index:44;display:none;pointer-events:none;overflow:hidden;border-radius:0 0 46px 46px;transform:translate3d(0,-100%,0);will-change:transform;color:#fff}
+#cdw{position:absolute;inset:0}
+#curt .cc{position:absolute;left:0;right:0;top:11%;padding-top:var(--st);text-align:center}
+#ctm{font:800 clamp(72px,22vmin,190px)/1 "Didot","Bodoni 72","Playfair Display",Georgia,serif;letter-spacing:-.02em;color:rgba(255,255,255,.92);text-shadow:0 2px 26px rgba(0,0,0,.22)}
+#cdt{margin-top:8px;font-size:clamp(14px,2.6vmin,22px);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+#cdl{position:absolute;inset:0;background:center/cover no-repeat}
+#curt .ce{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -2px 0 rgba(255,255,255,.95),inset 0 -5px 0 rgba(255,96,110,.6),inset 0 -8px 0 rgba(96,190,255,.5),inset 0 -30px 34px -18px rgba(255,255,255,.55)}
+#curt .cr{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#ff5e62,#ffd36e,#7dffb0,#6ec8ff,#b06eff,#ff5e62,#ffd36e);opacity:.85}
+#bub{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;z-index:46;pointer-events:none;opacity:0;transition:opacity .15s;will-change:transform;
+ background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85),rgba(255,255,255,.18) 26%,rgba(255,255,255,0) 52%),radial-gradient(circle at 50% 50%,rgba(255,255,255,.05) 52%,rgba(150,200,255,.28) 80%,rgba(255,255,255,.6) 99%);
+ box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,170,255,.3),0 8px 18px rgba(0,0,0,.28);-webkit-backdrop-filter:saturate(1.7) brightness(1.08);backdrop-filter:saturate(1.7) brightness(1.08)}
+#os.peek #bub{opacity:1}
 /* ---------- depth wallpaper layers ---------- */
 #dl{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0;transition:opacity .2s}
 #os.depth[data-s=lock] #dl{opacity:1;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s .5s,transform .8s var(--ease)}
@@ -194,7 +208,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .lg{isolation:isolate}
 .gcv{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit;pointer-events:none}
 .sc.on .gcv{display:none}
-#wdg,#dock,.sc,.pg{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.1)}
+#wdg,#dock,.sc,.pg{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .gs{margin:20px auto 0;width:min(86%,360px);display:flex;flex-direction:column;gap:10px;text-align:left;font-size:13px}
 .gs label{display:flex;flex-direction:column;gap:4px}
 .gs label span{display:flex;justify-content:space-between;opacity:.85}
@@ -253,6 +267,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <div id="sb"><span id="sbt"></span><span id="sbc">AURA</span><span class="bt"></span></div>
   <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="dh"></div><div id="grid"></div><div id="dock"></div></div>
   <div id="drawer"><div class="in"><input id="q" type="search" placeholder="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="dscroll"><div id="dg"></div></div></div></div>
+  <div id="curt"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div><i class="ce"></i><i class="cr"></i></div><i id="bub"></i>
   <div id="dim"></div><div id="dragl"></div><div id="pmenu"></div>
   <div id="qm"><button data-k="wp"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>Wallpaper</button><button data-k="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 2.6"/><circle cx="12" cy="12" r="3.2"/></svg>Settings</button></div>
   <div id="dlg"><div id="dc"></div></div>
@@ -312,19 +327,13 @@ function baseGlass(){const n=128,c=document.createElement('canvas');c.width=c.he
 baseGlass();
 function tileGlass(r,S,reg,k,cx,cy){
  const s=r.width,q=Math.min(devicePixelRatio||1,1.25),p=Math.max(8,Math.round(s*q)),cv=document.createElement('canvas');cv.width=cv.height=p;
- const ctx=cv.getContext('2d'),im=ctx.createImageData(p,p),o=im.data,hw=s/2,R=s*.3,Rw=Math.min(13,s*.22),str=gs.r*.5,C=[0,0,0];
- for(let j=0;j<p;j++){const py=(j+.5)/q-hw;for(let i=0;i<p;i++){const px=(i+.5)/q-hw,qx=Math.abs(px)-(hw-R),qy=Math.abs(py)-(hw-R);let nx,ny,sd;
-  if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py);sd=l-R}
-  else if(qx>qy){nx=Math.sign(px);ny=0;sd=qx-R}else{nx=0;ny=Math.sign(py);sd=qy-R}
-  const dep=-sd,t=dep<=0?0:Math.min(1,dep/Rw),f=(1-t)*(1-t),off=str*f,X0=r.left+px+hw,Y0=r.top+py+hw;
-  for(let c=0;c<3;c++){const m=1+(c-1)*.35*f,X=X0-nx*off*m,Y=Y0-ny*off*m;C[c]=samp(S,(cx+(X-cx)/k-reg.x)/reg.w,(cy+(Y-cy)/k-reg.y)/reg.h,c)}
-  const lu=.3*C[0]+.59*C[1]+.11*C[2],dot=nx*-.55+ny*-.83,sp=Math.max(0,dot)*Math.pow(1-t,3)*.5+Math.max(0,1-dep/1.2)*.2,sh=1-.16*Math.max(0,-dot)*(1-t)*(1-t),n=(j*p+i)*4;
-  for(let c=0;c<3;c++){let v=(lu+(C[c]-lu)*1.25)*.68*sh;v=v+(255-v)*.07+255*sp;o[n+c]=v>255?255:v<0?0:v}o[n+3]=255}}
+ const ctx=cv.getContext('2d'),im=ctx.createImageData(p,p),lum=lumAt(S,reg,r,k,cx,cy);
+ glassPix(im.data,p,p,q,r,s*.3,S,reg,k,cx,cy,{bez:()=>Math.min(15,s*.26),rs:.6,zs:1.2,scr:Math.min(.36,Math.max(.1,(lum-40)/320)),dk:.16,sh:.15});
  ctx.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.9)}
 let giT=0;
 function glassIcons(){if(!GS||giT)return;giT=requestAnimationFrame(()=>{giT=0;
  const W=os.clientWidth,H=os.clientHeight,reg={x:0,y:0,w:W,h:H},t0=performance.now();let more=false;
- for(const t of $$('#grid .app,#dock .app')){if(t.style.display==='none'||t.classList.contains('ph'))continue;const ic=t.firstChild;if(!ic||ic.classList.contains('full'))continue;
+ for(const t of $$('#grid .app,#dock .app')){if(t.style.display==='none'||t.classList.contains('ph'))continue;const ic=t.firstChild;if(!ic)continue;
   const r=layoutRect(ic);if(r.width<8)continue;const key=[r.left,r.top,r.width,GS.n,W,H].join();if(ic._gk===key)continue;
   if(performance.now()-t0>9){more=true;break}
   ic.style.backgroundImage=`url(${tileGlass(r,GS,reg,1.06,W/2,H/2)})`;ic._gk=key}
@@ -481,8 +490,8 @@ const setH=()=>os.style.setProperty('--H',innerHeight+'px');setH();addEventListe
 try{navigator.getBattery().then(b=>{const u=()=>$$('.bt').forEach(e=>e.textContent=Math.round(b.level*100)+'%');u();b.onlevelchange=u})}catch(e){}
 
 /* ---------- liquid glass: rendered once to small canvases (refraction + dispersion + rim light), so it costs nothing per frame ---------- */
-let gs={b:14,r:26};try{Object.assign(gs,JSON.parse(localStorage.getItem('aura-glass')||'{}'))}catch(e){}
-const saveGlass=()=>{try{localStorage.setItem('aura-glass',JSON.stringify(gs))}catch(e){}};
+let gs={b:2,r:34,d:40};try{Object.assign(gs,JSON.parse(localStorage.getItem('aura-glass2')||'{}'))}catch(e){}
+const saveGlass=()=>{try{localStorage.setItem('aura-glass2',JSON.stringify(gs))}catch(e){}};
 const GL=[['#wdg',1.06],['#dock',1.06],['#scl',1],['#scr',1]];
 const hex=h=>{h=h.slice(1);if(h.length<6)h=[...h].map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
 function paintWall(c,i){const w=c.width,h=c.height,x=c.getContext('2d'),str=WP[i];
@@ -499,19 +508,29 @@ function srcFrom(w,h,paint){const c=document.createElement('canvas');c.width=w;c
 function samp(S,u,v,c){let x=u*S.w-.5,y=v*S.h-.5;x=x<0?0:x>S.w-1?S.w-1:x;y=y<0?0:y>S.h-1?S.h-1:y;
  const x0=x|0,y0=y|0,x1=x0+1<S.w?x0+1:x0,y1=y0+1<S.h?y0+1:y0,fx=x-x0,fy=y-y0,d=S.d,w=S.w,
  a=d[(y0*w+x0)*4+c],b=d[(y0*w+x1)*4+c],e=d[(y1*w+x0)*4+c],f=d[(y1*w+x1)*4+c];return a+(b-a)*fx+(e-a)*fy+(a-b-e+f)*fx*fy}
+/* Liquid glass, baked once into a bitmap (nothing runs per frame):
+   the sharp wallpaper is bent by a convex "bezel" along the edge, magnified a little towards the ends, the red/green/blue
+   channels are pulled apart (rainbow fringes), and a crisp light rim is drawn on the edge. */
+function lumAt(S,reg,r,k,cx,cy){let L=0;for(let i=0;i<5;i++)for(let j=0;j<3;j++){const X=r.left+(i+.5)/5*r.width,Y=r.top+(j+.5)/3*r.height,u=(cx+(X-cx)/k-reg.x)/reg.w,v=(cy+(Y-cy)/k-reg.y)/reg.h;L+=.3*samp(S,u,v,0)+.59*samp(S,u,v,1)+.11*samp(S,u,v,2)}return L/15}
+/* paints one glass surface into a w*h pixel buffer; (left,top) = its position in the screen, R = corner radius (css px) */
+function glassPix(o,pw,ph,q,r,R,S,reg,k,cx,cy,o2){
+ const sh0=o2.sh||0,W=pw/q,H=ph/q,hw=W/2,hh=H/2,Rw=o2.bez(hw,hh),str=gs.r*o2.rs,dsp=gs.d/100*.5,z=1-.0045*gs.r*o2.zs,ecx=r.left+hw,ecy=r.top+hh,scr=o2.scr,dk=o2.dk,C=[0,0,0];
+ for(let j=0;j<ph;j++){const py=(j+.5)/q-hh;for(let i=0;i<pw;i++){const px=(i+.5)/q-hw,qx=Math.abs(px)-(hw-R),qy=Math.abs(py)-(hh-R);let nx,ny,sd;
+  if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py);sd=l-R}
+  else if(qx>qy){nx=Math.sign(px);ny=0;sd=qx-R}else{nx=0;ny=Math.sign(py);sd=qy-R}
+  const dep=-sd,t=dep<=0?0:dep>=Rw?1:dep/Rw,f=(1-t)*(1-t),off=str*f,X0=ecx+px,Y0=ecy+py;
+  for(let c=0;c<3;c++){const m=1+(c-1)*dsp*1.6,zz=z*(1+(c-1)*dsp*.12);let X=X0-nx*off*m,Y=Y0-ny*off*m;X=ecx+(X-ecx)*zz;Y=ecy+(Y-ecy)*zz;
+   C[c]=samp(S,(cx+(X-cx)/k-reg.x)/reg.w,(cy+(Y-cy)/k-reg.y)/reg.h,c)}
+  const uu=(px/hw+py/hh)*.5,sheen=uu<0?sh0*Math.pow(-uu,1.3):sh0*.3*uu*uu,lu=.3*C[0]+.59*C[1]+.11*C[2],dot=nx*-.55+ny*-.83,lit=dot>0?dot:0,back=dot<0?-dot:0,
+   glow=(lit+.35*back)*(1-t)*(1-t)*(1-t)*.32,rim=dep<1.7?Math.pow(1-dep/1.7,1.3)*(.55+.3*lit+.2*back):0,sh=1-dk*back*(1-t)*(1-t),n=(j*pw+i)*4;
+  for(let c=0;c<3;c++){let v=(lu+(C[c]-lu)*1.2)*(1-scr)*sh;v=v+(255-v)*.05+255*(glow+rim+sheen);o[n+c]=v>255?255:v<0?0:v}o[n+3]=255}}}
 function lens(el,S,reg,k,cx,cy){
  let cv=el.querySelector(':scope>.gcv');if(!cv){cv=document.createElement('canvas');cv.className='gcv';el.prepend(cv);el.classList.add('lg')}
  const r=el.getBoundingClientRect(),W=r.width,H=r.height;if(W<2||H<2)return;
  const q=Math.min(devicePixelRatio||1,1.25),pw=Math.round(W*q),ph=Math.round(H*q);cv.width=pw;cv.height=ph;
  const cs=getComputedStyle(el).borderTopLeftRadius;let R=parseFloat(cs)||0;if(cs.includes('%'))R=R/100*Math.min(W,H);R=Math.min(R,W/2,H/2);
- const hw=W/2,hh=H/2,Rw=Math.min(26,Math.min(hw,hh)*.95),str=gs.r,ctx=cv.getContext('2d'),im=ctx.createImageData(pw,ph),o=im.data;
- for(let j=0;j<ph;j++){const py=(j+.5)/q-hh;for(let i=0;i<pw;i++){const px=(i+.5)/q-hw,qx=Math.abs(px)-(hw-R),qy=Math.abs(py)-(hh-R);let nx,ny,sd;
-  if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py);sd=l-R}
-  else if(qx>qy){nx=Math.sign(px);ny=0;sd=qx-R}else{nx=0;ny=Math.sign(py);sd=qy-R}
-  const dep=-sd,t=Math.min(1,Math.max(0,dep/Rw)),f=(1-t)*(1-t),off=str*f,sx=r.left+px+hw,sy=r.top+py+hh,C=[0,0,0];
-  for(let c=0;c<3;c++){const m=1+(c-1)*.4*f,X=sx-nx*off*m,Y=sy-ny*off*m;C[c]=samp(S,(cx+(X-cx)/k-reg.x)/reg.w,(cy+(Y-cy)/k-reg.y)/reg.h,c)}
-  const lu=.3*C[0]+.59*C[1]+.11*C[2],dot=nx*-.55+ny*-.83,sp=(Math.max(0,dot)+.3*Math.max(0,-dot))*Math.pow(1-t,3)*.6+Math.max(0,1-dep/1.3)*.28,n=(j*pw+i)*4;
-  for(let c=0;c<3;c++){let v=lu+(C[c]-lu)*1.35;v=v+(255-v)*.1+255*sp;o[n+c]=v>255?255:v}o[n+3]=255}}
+ const lum=lumAt(S,reg,r,k,cx,cy),ctx=cv.getContext('2d'),im=ctx.createImageData(pw,ph);
+ glassPix(im.data,pw,ph,q,r,R,S,reg,k,cx,cy,{bez:(a,b)=>Math.min(34,Math.min(a,b)*.95),rs:.85,zs:1,scr:Math.min(.42,Math.max(0,(lum-105)/300)),dk:.12,sh:.07});
  ctx.putImageData(im,0,0)}
 function glassPrev(){const pg=$('.pg');if(!pg)return;const pv=pg.parentNode.getBoundingClientRect(),w=Math.round(pv.width),h=Math.round(pv.height);if(w<8)return;
  const big=document.createElement('canvas');big.width=w;big.height=h;const x=big.getContext('2d');const cols=[['#ff5e62',14],['#fff',6],['#27e0c4',14],['#16161c',6]];
@@ -528,7 +547,7 @@ function glassClock(){
  if(!GS||document.hidden)return;
  const tm=$('#time'),ck=$('#ck'),W=os.clientWidth,H=os.clientHeight,cs=getComputedStyle(tm),fs=parseFloat(cs.fontSize),txt=tm.textContent;
  if(!fs||!txt)return;
- const key=[txt,wi,wurl.length,W,H,fs,gs.b,gs.r].join('|');if(key===gcK)return;gcK=key;
+ const key=[txt,wi,wurl.length,W,H,fs,gs.b,gs.r,gs.d].join('|');if(key===gcK)return;gcK=key;
  const q=Math.min(devicePixelRatio||1,1.5),pad=Math.ceil(fs*.14),font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`,ls=-.02*fs+'px';
  const m=document.createElement('canvas').getContext('2d');m.font=font;try{m.letterSpacing=ls}catch(e){}
  const mt=m.measureText(txt),tw=Math.ceil(mt.width),asc=mt.fontBoundingBoxAscent||fs*.8,dsc=mt.fontBoundingBoxDescent||fs*.2,base=(fs-(asc+dsc))/2+asc;
@@ -694,11 +713,11 @@ function auraPanel(w,kind){
   ds();window._ds=ds}
  if(kind==='set'||kind==='all'){
   const gp=document.createElement('div');gp.className='gs';
-  gp.innerHTML=`<div class="pv"><div class="pg"></div></div><label><span>Blur<b id="gbv"></b></span><input id="gb" type="range" min="0" max="30" step="1"></label><label><span>Refraction<b id="grv"></b></span><input id="gr" type="range" min="0" max="60" step="1"></label>`;
+  gp.innerHTML=`<div class="pv"><div class="pg"></div></div><label><span>Blur<b id="gbv"></b></span><input id="gb" type="range" min="0" max="30" step="1"></label><label><span>Refraction<b id="grv"></b></span><input id="gr" type="range" min="0" max="60" step="1"></label><label><span>Colour fringe<b id="gdv"></b></span><input id="gd" type="range" min="0" max="60" step="1"></label>`;
   ac.appendChild(gp);
-  const gb=gp.querySelector('#gb'),gr=gp.querySelector('#gr'),sync=()=>{gp.querySelector('#gbv').textContent=gs.b;gp.querySelector('#grv').textContent=gs.r};
-  gb.value=gs.b;gr.value=gs.r;sync();setTimeout(glassPrev,480);
-  gb.oninput=()=>{gs.b=+gb.value;sync();glassAll()};gr.oninput=()=>{gs.r=+gr.value;sync();glassAll()};gb.onchange=gr.onchange=saveGlass;
+  const gb=gp.querySelector('#gb'),gr=gp.querySelector('#gr'),gd=gp.querySelector('#gd'),sync=()=>{gp.querySelector('#gbv').textContent=gs.b;gp.querySelector('#grv').textContent=gs.r;gp.querySelector('#gdv').textContent=gs.d};
+  gb.value=gs.b;gr.value=gs.r;gd.value=gs.d;sync();setTimeout(glassPrev,480);
+  gb.oninput=()=>{gs.b=+gb.value;sync();glassAll()};gr.oninput=()=>{gs.r=+gr.value;sync();glassAll()};gd.oninput=()=>{gs.d=+gd.value;sync();glassAll()};gb.onchange=gr.onchange=gd.onchange=saveGlass;
   const sg=document.createElement('div');sg.className='seg';
   LAY.forEach(x=>{const b=WB(x[1],()=>{lay=x[0];os.dataset.l=lay;try{localStorage.setItem('aura-layout',lay)}catch(e){}LS.pos={};saveLS();placeHome();[...sg.children].forEach(c=>c.classList.toggle('on',c===b))});b.style.margin='0';if(lay===x[0])b.classList.add('on');sg.appendChild(b)});
   const r3=document.createElement('div');
@@ -797,7 +816,7 @@ function confirmRemove(a){
 $('#bar').onclick=()=>{cur?closeApp():drawerOn&&closeDrawer()};
 
 /* ---------- gestures ---------- */
-let noClose=false,pv=0,pf=0,sy=0,sx=0,dn=null,drag=false,lpt=0,lp=false,topDrag=false,pdn=false,vy=0,ly=0,lt2=0;
+let peek=false,peekX=0,peekY=0,peekRaf=0,noClose=false,pv=0,pf=0,sy=0,sx=0,dn=null,drag=false,lpt=0,lp=false,topDrag=false,pdn=false,vy=0,ly=0,lt2=0;
 os.addEventListener('pointerdown',e=>{
  if(pk){const g=pk.gh.getBoundingClientRect();if(e.clientX>=g.left&&e.clientX<=g.right&&e.clientY>=g.top&&e.clientY<=g.bottom&&pk.src!=='drawer'){pk.down=true;pk.moved=false;sx=e.clientX;sy=e.clientY;pk.gh.style.transition='none'}else if(!e.target.closest('#pmenu'))closePick();return}
  if(os.classList.contains('qmenu')){if(!e.target.closest('#qm'))closeQM();return}
@@ -809,20 +828,28 @@ os.addEventListener('pointerdown',e=>{
  if(st==='home'&&!cur&&!dlgOn){
   if(dn&&dn._a[0]!=='Add app'&&(!dn.closest('#drawer')||drawerOn))lpt=setTimeout(()=>{lp=true;buzz();startPick(dn,e)},420);
   else if(!dn&&!drawerOn&&e.clientY>70&&!e.target.closest('#wdg,#bar,#key,#dlg,#drawer'))lpt=setTimeout(()=>{lp=true;buzz();showQM()},520)}});
+function peekPaint(){peekRaf=0;const H=os.clientHeight,y=Math.max(0,Math.min(H,peekY));$('#curt').style.transform=`translate3d(0,${y-H}px,0)`;$('#bub').style.transform=`translate3d(${peekX-30}px,${y-30}px,0)`}
+function peekStart(){peek=true;clearTimeout(lpt);const c=$('#curt');$('#cdw').style.background=$('#wall').style.background;$('#cdl').style.backgroundImage=os.classList.contains('depth')?$('#dl').style.backgroundImage:'none';
+ $('#ctm').textContent=$('#time').textContent;$('#cdt').textContent=$('#date').textContent;c.style.transition='none';c.style.display='block';os.classList.add('peek')}
+function peekEnd(go){peek=false;cancelAnimationFrame(peekRaf);peekRaf=0;const c=$('#curt');os.classList.remove('peek');
+ c.style.transition='transform .3s cubic-bezier(.2,.85,.25,1)';
+ if(go){c.style.transform='translate3d(0,0,0)';setTimeout(()=>{buzz();set('lock');setTimeout(()=>{c.style.transition='opacity .35s';c.style.opacity=0;setTimeout(()=>{c.style.display='none';c.style.opacity=''},380)},650)},300)}
+ else{c.style.transform='translate3d(0,-100%,0)';setTimeout(()=>{if(!peek)c.style.display='none'},320)}}
 os.addEventListener('pointermove',e=>{
  if(pk){if(pk.down)pkMove(e);return}
+ if(topDrag&&pdn){const dy=e.clientY-sy,dx=e.clientX-sx;if(!peek&&dy>10&&Math.abs(dx)<dy*1.3)peekStart();if(peek){peekX=e.clientX;peekY=e.clientY;if(!peekRaf)peekRaf=requestAnimationFrame(peekPaint)}}
  if(pdn){const tn=performance.now(),dt=tn-lt2;if(dt>0){vy=vy*.5+((ly-e.clientY)/dt*1000)*.5;ly=e.clientY;lt2=tn}
   if(cur&&!cur._c&&!drawerOn&&!dlgOn&&!noClose){const dy=e.clientY-sy,dx=e.clientX-sx;if((cur._fq||dy<-16)&&Math.abs(dx)<Math.abs(dy)*1.6+30)follow(dx,Math.min(0,dy))}}
  if(scanT&&Math.hypot(e.clientX-sx,e.clientY-sy)>16)scanStop();
  if(lpt&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(lpt);
  if(drag){const p=Math.max(0,Math.min(1,(sy-e.clientY)/(innerHeight*.35)));if(p>0){pv=p;if(!pf)pf=requestAnimationFrame(()=>{pf=0;os.classList.add('drag');os.style.setProperty('--p',pv)})}}});
-function cancelAll(){if(pk){pk.down=false;if(pk.moved)closePick();return}pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
+function cancelAll(){if(pk){pk.down=false;if(pk.moved)closePick();return}if(peek)peekEnd(false);pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
 os.addEventListener('pointercancel',cancelAll);
 os.addEventListener('pointerup',e=>{if(pk){pkUp();return}pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
  const dy=e.clientY-sy,dx=e.clientX-sx,tap=Math.abs(dy)<14&&Math.abs(dx)<14,t=dn;
  dn=null;drag=false;os.classList.remove('drag');
  if(lp){lp=false;return}
- if(topDrag&&dy>80&&Math.abs(dx)<dy&&st==='home'&&!cur&&!drawerOn&&!dlgOn){topDrag=false;buzz();set('lock');return}
+ if(peek){topDrag=false;peekEnd(peekY>os.clientHeight*.28||(performance.now()-lt2<90&&vy<-500));return}
  topDrag=false;
  if(tap){
   if(st==='aod'){if(!e.target.closest('#key'))wake();return}

@@ -7,8 +7,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -23,6 +25,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.util.Base64;
+import android.util.DisplayMetrics;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -138,7 +141,7 @@ public class MainActivity extends Activity {
                 for (ResolveInfo r : list) {
                     String pkg = r.activityInfo.packageName;
                     if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
-                    Glyph g = glyph(r.loadIcon(pm), 120, !colour);
+                    Glyph g = glyph(rawIcon(pm, r), 120, !colour);
                     JSONObject o = new JSONObject();
                     o.put("n", String.valueOf(r.loadLabel(pm)));
                     o.put("p", pkg);
@@ -312,6 +315,20 @@ public class MainActivity extends Activity {
 
     private void cutFail(String m) { js("window.auraCutoutFail&&auraCutoutFail('" + m.replace("'", "") + "')"); }
 
+    /** the app's own icon straight from its resources: phone makers often hand launchers a pre-themed bitmap that can't be split */
+    private static Drawable rawIcon(PackageManager pm, ResolveInfo r) {
+        try {
+            ActivityInfo ai = r.activityInfo;
+            int res = ai.getIconResource();
+            if (res != 0) {
+                Resources rs = pm.getResourcesForApplication(ai.applicationInfo);
+                Drawable d = rs.getDrawableForDensity(res, DisplayMetrics.DENSITY_XXHIGH, null);
+                if (d != null) return d;
+            }
+        } catch (Throwable ignored) {}
+        return r.loadIcon(pm);
+    }
+
     private static class Glyph { String png; String rgb = ""; boolean full; }
 
     /** Splits an app icon into its glyph (foreground / themed monochrome layer) so it can sit on the launcher's glass tile. */
@@ -354,7 +371,7 @@ public class MainActivity extends Activity {
     /** old-style icon on one flat colour: make that colour transparent and paint what is left soft white; null if it isn't that simple */
     private static Bitmap keyOut(Bitmap whole) {
         int n = whole.getWidth(), m = Math.max(3, n / 20);
-        int[] cs = { whole.getPixel(m, m), whole.getPixel(n - 1 - m, m), whole.getPixel(m, n - 1 - m), whole.getPixel(n - 1 - m, n - 1 - m) };
+        int[] cs = { whole.getPixel(n / 2, m), whole.getPixel(n / 2, n - 1 - m), whole.getPixel(m, n / 2), whole.getPixel(n - 1 - m, n / 2) };   // edge middles stay inside rounded corners
         int r = 0, g = 0, b = 0;
         for (int c : cs) {
             if ((c >>> 24) < 200) return null;
