@@ -25,6 +25,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #time{font:800 clamp(72px,22vmin,190px)/1 "Didot","Bodoni 72","Playfair Display",Georgia,serif;letter-spacing:-.02em;transition:color .6s,-webkit-text-stroke .6s}
 #date{margin-top:8px;font-size:clamp(14px,2.6vmin,22px);letter-spacing:.08em;text-transform:uppercase;opacity:.85;transition:opacity .8s}
 [data-s=aod] #date{opacity:0}
+#tcv{position:absolute;pointer-events:none;opacity:0;transition:opacity .6s}
+#os.tg[data-s=lock] #tcv{opacity:1}
+#os.tg[data-s=lock] #time{color:transparent}
 [data-s=lock] #ck{transform:translateY(calc(var(--p,0)*-90px));opacity:calc(1 - var(--p,0)*1.2)}
 [data-s=home] #ck{opacity:0;transform:translateY(-9vh) scale(1.08);pointer-events:none;transition:transform .6s var(--ease),opacity .35s}
 /* AOD extras */
@@ -44,6 +47,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #nt.open .nt:nth-child(n+4){opacity:1}
 .nt>div,.nt>.ni{transition:opacity .3s}
 #nt:not(.open) .nt:not(:first-child)>*{opacity:0}
+.nt .ni img{width:100%;height:100%;border-radius:12px;object-fit:cover}
 .nt .ni{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 16px/1 system-ui}
 .nt div{min-width:0;flex:1}
 .nt b{display:flex;justify-content:space-between;font-size:14px}
@@ -205,7 +209,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 <div id="os" data-s="aod">
   <div id="wall"></div>
   <canvas id="rip"></canvas>
-  <div id="ck"><div id="time">00:00</div><div id="date"></div></div>
+  <div id="ck"><div id="time">00:00</div><div id="date"></div><canvas id="tcv"></canvas></div>
   <div id="aodx"><div id="aodd"></div><div id="aodb" class="bt"></div></div>
   <div id="nt"></div>
   <button class="sc" id="scl" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-1.5 2.5V22h-5V8.5L8 6zm3.2 8v3h1.6v-3z"/></svg></button>
@@ -239,12 +243,12 @@ let D=[
 ['Chat','#4aa8ff','#1f4fff','<svg viewBox="0 0 24 24"><path d="M3 4h18v13H10l-5 4v-4H3z"/></svg>'],
 ['Camera','#555','#16161a','<svg viewBox="0 0 24 24"><path d="M8 4h8l1.5 2H21v14H3V6h3.5z"/><circle cx="12" cy="13" r="4" fill="#222"/></svg>'],
 ['Music','#ff5b7f','#d0123f','<svg viewBox="0 0 24 24"><path d="M10 4l10-2v13a3.2 3.2 0 11-2-3V7l-6 1.2V17a3.2 3.2 0 11-2-3z"/></svg>']];
-const NT=[
+let NT=[
 {a:'Messages',l:'M',c:'#4aa8ff',t:'Mika',m:'are you coming tonight? 🎉',w:'now'},
 {a:'Calendar',l:'C',c:'#e5362f',t:'Design review',m:'Starts in 25 minutes · Room 4',w:'5m'},
 {a:'Weather',l:'W',c:'#1b5cff',t:'Rain expected',m:'Showers around 6 PM, bring an umbrella',w:'1h'}];
 const lang=undefined;
-let gT=0,st='aod',wi=0,idle,cur=null,drawerOn=false,dlgOn=false,wokeAt=0,inSetup=false;
+let GS=null,gcK='',gcT=0,gT=0,st='aod',wi=0,idle,cur=null,drawerOn=false,dlgOn=false,wokeAt=0,inSetup=false;
 let apps=[];try{apps=JSON.parse(localStorage.getItem('aura-apps')||'[]')}catch(e){}
 try{wi=+localStorage.getItem('aura-wp')||0}catch(e){}
 let wurl='',wimg=null;try{wurl=localStorage.getItem('aura-wpimg')||''}catch(e){}
@@ -282,7 +286,7 @@ function loadReal(){let list=[];try{list=JSON.parse(NB.getApps())||[]}catch(e){}
  for(const a of REAL){if(dock.length>=4)break;if(!used.has(a[5])){used.add(a[5]);dock.push(a)}}
  D=dock;const rest=REAL.filter(a=>!used.has(a[5]));
  A=[AURA,...(pins?pins.map(q=>rest.find(a=>a[5]===q)).filter(Boolean):rest.slice(0,11))]}
-function iconCols(im){try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];g+=d[i+1];b+=d[i+2];n++}if(!n)throw 0;r=r/n|0;g=g/n|0;b=b/n|0;return[`rgb(${r},${g},${b})`,`rgb(${r*.62|0},${g*.62|0},${b*.62|0})`]}catch(e){return['#3a3a46','#16161c']}}
+function iconCols(im){try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){const w=.15+(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/255*3;r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}if(!n)throw 0;r=r/n*.82|0;g=g/n*.82|0;b=b/n*.82|0;return[`rgb(${r},${g},${b})`,`rgb(${r*.5|0},${g*.5|0},${b*.5|0})`]}catch(e){return['#3a3a46','#16161c']}}
 function nativeMenu(a){const p=a[5],inDock=D.some(x=>x[5]===p),pinned=A.some(x=>x[5]===p);
  dlg(`<h2>${esc(a[0])}</h2><p>${esc(p)}</p><div class="row"><button class="b2" id="ac">Cancel</button>${inDock?'':`<button class="b1" id="pn">${pinned?'Unpin':'Pin'}</button>`}<button class="b3" id="un">Uninstall</button></div>`);
  $('#ac').onclick=closeDlg;
@@ -292,9 +296,18 @@ if(NB)loadReal();
 render();setWp(wi);
 
 /* ---------- lock screen content ---------- */
-$('#nt').style.setProperty('--n',NT.length);
-$('#nt').innerHTML=NT.map((n,k)=>`<div class="nt" style="--k:${k};--n:${NT.length}"><div class="ni" style="background:${n.c}">${n.l}</div><div><b>${n.t}<em>${n.w}</em></b><span>${n.m}</span></div></div>`).join('');
-$$('.nt').forEach(e=>e.onclick=()=>{const nt=$('#nt');if(!nt.classList.contains('open')&&NT.length>1){nt.classList.add('open')}else unlock()});
+const ago=ms=>{const m=Math.max(0,(Date.now()-ms)/6e4|0);return m<1?'now':m<60?m+'m':m<1440?(m/60|0)+'h':(m/1440|0)+'d'};
+/* real phone notifications (APK build): read through the Android notification listener */
+function loadNT(){if(!NB||!NB.getNotifs)return;let ok=true;try{ok=NB.notifAccess()}catch(e){}
+ if(!ok){NT=[{a:'Aura',l:'!',c:'#ff9f0a',t:'Allow notification access',m:'Tap to show your real notifications here',w:'',acc:1}];return}
+ let l=[];try{l=JSON.parse(NB.getNotifs())||[]}catch(e){}
+ NT=l.slice(0,5).map(n=>({a:n.a,p:n.p,k:n.k,l:(n.a||'?').charAt(0).toUpperCase(),c:'#3a3a46',t:n.t||n.a,m:n.m||'',w:ago(n.w)}))}
+function renderNT(){const nt=$('#nt');nt.classList.remove('open');nt.style.display=NT.length?'':'none';nt.style.setProperty('--n',NT.length);
+ nt.innerHTML=NT.map((n,k)=>{const r=n.p&&REAL.find(a=>a[5]===n.p),ic=r?r[3]:'';return `<div class="nt" style="--k:${k};--n:${NT.length}"><div class="ni" style="background:${ic?'none':n.c}">${ic||esc(n.l)}</div><div><b>${esc(n.t)}<em>${esc(n.w)}</em></b><span>${esc(n.m)}</span></div></div>`}).join('');
+ $$('.nt').forEach((e,k)=>e.onclick=()=>{if(!nt.classList.contains('open')&&NT.length>1){nt.classList.add('open');return}
+  const n=NT[k];if(n.acc){try{NB.openNotifSettings()}catch(x){}return}unlock();if(n.k&&NB)setTimeout(()=>{try{NB.openNotif(n.k)}catch(x){}},120)})}
+loadNT();renderNT();
+window.auraNotifs=()=>{loadNT();renderNT()};
 
 /* ---------- clock / battery ---------- */
 let tkT=0,lastT='';
@@ -302,7 +315,7 @@ function tick(){clearTimeout(tkT);const d=now();
  const t=d.toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit',hour12:false});
  if(t!==lastT){lastT=t;$('#time').textContent=t;$('#wt').textContent=t;$('#sbt').textContent=t;
   const ds=d.toLocaleDateString(lang,{weekday:'long',month:'long',day:'numeric'});$('#date').textContent=ds;$('#wd').innerHTML=ds.replace(/, /,'<br>');
-  $('#aodd').textContent=d.toLocaleDateString(lang,{weekday:'short',month:'short',day:'numeric'})}
+  $('#aodd').textContent=d.toLocaleDateString(lang,{weekday:'short',month:'short',day:'numeric'});schedClock()}
  if(st==='aod'){os.style.setProperty('--ox',(Math.random()*24-12)+'px');os.style.setProperty('--oy',(Math.random()*24-12)+'px')}
  tkT=setTimeout(tick,60000-(Date.now()%60000)+60)}
 tick();
@@ -351,7 +364,40 @@ function glassPrev(){const pg=$('.pg');if(!pg)return;const pv=pg.parentNode.getB
  lens(pg,{w:sw,h:sh,d:sx.getImageData(0,0,sw,sh).data},{x:pv.left,y:pv.top,w:pv.width,h:pv.height},1,0,0)}
 function glassAll(){clearTimeout(gT);gT=setTimeout(()=>requestAnimationFrame(()=>{
  const W=os.clientWidth,H=os.clientHeight,dv=Math.max(1,gs.b*.6),sw=Math.max(16,Math.round(W/dv)),sh=Math.max(16,Math.round(H/W*sw)),S=srcFrom(sw,sh,c=>paintWall(c,wi));
- GL.forEach(a=>{const e=$(a[0]);e&&lens(e,S,{x:0,y:0,w:W,h:H},a[1],W/2,H/2)});glassPrev()}),50)}
+ GL.forEach(a=>{const e=$(a[0]);e&&lens(e,S,{x:0,y:0,w:W,h:H},a[1],W/2,H/2)});glassPrev();GS=S;schedClock()}),50)}
+/* lock-screen clock: letters are rendered once per minute into a canvas (wallpaper refracted through the glyphs + rim light + soft shadow). Nothing runs per frame. AOD keeps the plain text. */
+function schedClock(){clearTimeout(gcT);gcT=setTimeout(glassClock,30)}
+function glassClock(){
+ if(!GS||document.hidden)return;
+ const tm=$('#time'),ck=$('#ck'),W=os.clientWidth,H=os.clientHeight,cs=getComputedStyle(tm),fs=parseFloat(cs.fontSize),txt=tm.textContent;
+ if(!fs||!txt)return;
+ const key=[txt,wi,wurl.length,W,H,fs,gs.b,gs.r].join('|');if(key===gcK)return;gcK=key;
+ const q=Math.min(devicePixelRatio||1,1.5),pad=Math.ceil(fs*.14),font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`,ls=-.02*fs+'px';
+ const m=document.createElement('canvas').getContext('2d');m.font=font;try{m.letterSpacing=ls}catch(e){}
+ const mt=m.measureText(txt),tw=Math.ceil(mt.width),asc=mt.fontBoundingBoxAscent||fs*.8,dsc=mt.fontBoundingBoxDescent||fs*.2,base=(fs-(asc+dsc))/2+asc;
+ const cw=tw+pad*2,ch=Math.ceil(fs)+pad*2,pw=Math.round(cw*q),ph=Math.round(ch*q),cv=$('#tcv');
+ const mk=document.createElement('canvas');mk.width=pw;mk.height=ph;const x=mk.getContext('2d',{willReadFrequently:true});
+ x.scale(q,q);x.font=font;try{x.letterSpacing=ls}catch(e){}x.fillStyle='#fff';x.fillText(txt,pad,pad+base);
+ const al=x.getImageData(0,0,pw,ph).data,N=pw*ph,D=new Float32Array(N);
+ for(let i=0;i<N;i++)D[i]=al[i*4+3]>110?1e6:0;
+ for(let y=1;y<ph;y++)for(let xx=1;xx<pw-1;xx++){const i=y*pw+xx;if(D[i])D[i]=Math.min(D[i],D[i-1]+3,D[i-pw-1]+4,D[i-pw]+3,D[i-pw+1]+4)}
+ for(let y=ph-2;y>=0;y--)for(let xx=pw-2;xx>0;xx--){const i=y*pw+xx;if(D[i])D[i]=Math.min(D[i],D[i+1]+3,D[i+pw+1]+4,D[i+pw]+3,D[i+pw-1]+4)}
+ const T=new Float32Array(N),B=new Float32Array(N);
+ for(let y=0;y<ph;y++)for(let xx=1;xx<pw-1;xx++){const i=y*pw+xx;T[i]=(D[i-1]+2*D[i]+D[i+1])/4}
+ for(let y=1;y<ph-1;y++)for(let xx=0;xx<pw;xx++){const i=y*pw+xx;B[i]=(T[i-pw]+2*T[i]+T[i+pw])/4}
+ cv.width=pw;cv.height=ph;const ctx=cv.getContext('2d'),im=ctx.createImageData(pw,ph),o=im.data;
+ const sx0=(W-cw)/2,sy0=ck.offsetTop+tm.offsetTop-pad,Rw=Math.min(16,Math.max(6,fs*.07)),str=gs.r*.5,C=[0,0,0];
+ for(let y=1;y<ph-1;y++)for(let xx=1;xx<pw-1;xx++){const i=y*pw+xx,a=al[i*4+3];if(!a)continue;
+  const dep=D[i]/3/q,t=Math.min(1,dep/Rw),f=(1-t)*(1-t),gx=B[i+1]-B[i-1],gy=B[i+pw]-B[i-pw],l=Math.hypot(gx,gy);let nx=0,ny=-1;if(l>1e-3){nx=-gx/l;ny=-gy/l}
+  const sx=sx0+(xx+.5)/q,sy=sy0+(y+.5)/q,off=str*f;
+  for(let c=0;c<3;c++){const mm=1+(c-1)*.4*f;C[c]=samp(GS,(sx-nx*off*mm)/W,(sy-ny*off*mm)/H,c)}
+  const lu=.3*C[0]+.59*C[1]+.11*C[2],dot=nx*-.55+ny*-.83,sp=(Math.max(0,dot)+.3*Math.max(0,-dot))*Math.pow(1-t,3)*.75+Math.max(0,1-dep/1.4)*.3,n=i*4;
+  for(let c=0;c<3;c++){let v=lu+(C[c]-lu)*1.3;v=v+(255-v)*.26+255*sp;o[n+c]=v>255?255:v}
+  o[n+3]=a*(.84+.16*(1-t))}
+ ctx.putImageData(im,0,0);
+ ctx.globalCompositeOperation='destination-over';ctx.shadowColor='rgba(0,0,0,.34)';ctx.shadowBlur=16*q;ctx.shadowOffsetX=pw*3;ctx.shadowOffsetY=6*q;ctx.drawImage(mk,-pw*3,0);ctx.globalCompositeOperation='source-over';ctx.shadowColor='transparent';
+ cv.style.cssText=`left:${sx0}px;top:${tm.offsetTop-pad}px;width:${cw}px;height:${ch}px`;os.classList.add('tg')}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{gcK='';schedClock()});
 if(window.ResizeObserver){const ro=new ResizeObserver(glassAll);GL.forEach(a=>ro.observe($(a[0])))}else glassAll();
 addEventListener('resize',glassAll);
 
@@ -363,7 +409,7 @@ function reset(){clearTimeout(idle);
 function killWin(w){w._anim.forEach(x=>x.cancel());w.remove();relW(w)}
 function sleep(){if(inSetup)return;$$('.win').forEach(w=>w._c?killWin(w):w._close(true));closeDrawer(true);closeDlg();set('aod')}
 function buzz(){try{navigator.vibrate(8)}catch(e){}}
-function wake(){wokeAt=Date.now();buzz();try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}set('lock')}
+function wake(){wokeAt=Date.now();buzz();if(NB&&NB.getNotifs){loadNT();renderNT()}try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}set('lock')}
 function unlock(){buzz();set('home')}
 $('#key').onclick=e=>{e.stopPropagation();st==='aod'?wake():sleep()};
 $('#orb').onclick=e=>{e.stopPropagation();if(e.detail===0&&st==='lock')unlock()};
@@ -456,13 +502,13 @@ function morph(w,f,t,o){
  const kf=fn=>qs.map(([off,q])=>({offset:off,...fn(q)}));
  const op={duration:o.dur,easing:'linear',fill:'both'};
  const fx=(d,u)=>({duration:o.dur*u,delay:o.dur*d,easing:'ease-out',fill:'both'});
- const sc=q=>Math.max(.001,q.width/W,q.height/H),r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(q.width,q.height)/gs);
+ const sc=q=>Math.max(.001,q.width/W,q.height/H),r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
  return[
   fc.animate(kf(q=>({transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sc(q).toFixed(4)})`})),op),
   fc.animate(kf(q=>{const s=sc(q);return{clipPath:`inset(0px ${r2(Math.max(0,W-q.width/s))}px ${r2(Math.max(0,H-q.height/s))}px 0px round ${r2(Math.max(0,q.rad/s))}px)`}}),op),
   wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
-  wg.animate(o.nog?[{opacity:0},{opacity:0}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3))]}
+  wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3))]}
 function openApp(a,el){
  buzz();os.classList.remove('uncover');
  const r=rectOf(el);
@@ -475,7 +521,6 @@ function openApp(a,el){
  let ca=a[1],cb=a[2];if(nat){const im=el.querySelector('img');[ca,cb]=im?iconCols(im):['#3a3a46','#16161c']}
  const w=document.createElement('div');w.className='win';
  if(nat){w._keep=w._native=1;w.innerHTML='<div class="ac"></div>';
-  setTimeout(()=>{if(w._c)return;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()},300)
  }else if(web){w._web=1;
   w.innerHTML='<div class="ac"><h1></h1><p>Loading…</p></div><div class="wtop"><button class="wb wx">✕ Close</button><a class="wb" target="_blank" rel="noopener">Open in browser ↗</a></div>';
   w.querySelector('h1').textContent=a[0];w.querySelector('a').href=a[4];w.querySelector('.wx').onclick=()=>closeApp();
@@ -514,17 +559,21 @@ function openApp(a,el){
  setTimeout(()=>{if(!w._c)w.classList.add('live')},380);
  os.appendChild(w);
  w._hide.forEach(hideI);
- w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:760,mode:'open'});
- w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];wg.style.display='none';if(w._mount)w._mount()}).catch(()=>{});
+ w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:760,mode:'open',nat});
+ w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];
+  if(nat){/* card is now full screen: icon stays centred like a splash, THEN the real app launches */
+   const W=os.clientWidth,H=os.clientHeight;wg.style.transform=`translate3d(${W/2-w._gs/2}px,${H/2-w._gs/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/w._gs)})`;wg.style.opacity=1;wg.style.display='';
+   setTimeout(()=>{if(w._c)return;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()},90)}
+  else wg.style.display='none';if(w._mount)w._mount()}).catch(()=>{});
  w._close=(fast,v)=>{if(w._c)return;w._c=1;w.classList.add('closing');w.classList.remove('open','live');
   if(cur===w){cur=null;os.classList.remove('inapp');if(!fast){os.classList.add('uncover');setTimeout(()=>os.classList.remove('uncover'),900)}}
   const done=()=>{w.remove();relW(w)};
   if(fast){w._anim.forEach(x=>x.cancel());done();return}
   const from=w._fq||cardOf(w);
-  w._anim.forEach(x=>x.cancel());clearCard(w);
+  w._anim.forEach(x=>x.cancel());clearCard(w);if(nat)wg.style.transform=wg.style.opacity='';
   const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=760;
   /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
-  w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(56,24+(v||0)*.02)});
+  w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(56,24+(v||0)*.02)});
   w._anim[0].finished.then(done).catch(()=>{})};
  requestAnimationFrame(()=>w.classList.add('open'));
  cur=w;os.classList.add('inapp');reset()}
