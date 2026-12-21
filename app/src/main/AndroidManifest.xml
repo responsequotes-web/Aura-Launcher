@@ -16,6 +16,9 @@
         android:allowBackup="false"
         android:hardwareAccelerated="true">
 
+        <!-- downloads the subject-segmentation model once, for the depth wallpaper -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

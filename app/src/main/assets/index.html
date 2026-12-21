@@ -18,7 +18,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #wall{position:absolute;inset:0;opacity:.92;border-radius:80px;transform:translate(var(--ox,0px),calc(-14% + var(--oy,0px))) scale(.27);transition:opacity .6s,transform .8s var(--ease)}
 [data-s=lock] #wall{opacity:1;border-radius:0;transform:scale(calc(1 + var(--p,0)*.08))}
 [data-s=home] #wall{opacity:1;border-radius:0;transform:scale(1.06);transition:opacity .6s,transform .5s var(--ease)}
-#os.drag #wall,#os.drag #ck,#os.drag #nt,#os.drag #orb,#os.drag .sc,#os.drag #hint{transition:none}
+#os.drag #dl,#os.drag #wall,#os.drag #ck,#os.drag #nt,#os.drag #orb,#os.drag .sc,#os.drag #hint{transition:none}
 
 /* ---------- shared clock (AOD + lock) ---------- */
 #ck{position:absolute;left:0;right:0;top:11%;text-align:center;transform:translate(var(--ox,0px),calc(var(--H,100vh)*.34 + var(--oy,0px) - 50%)) scale(.4);transition:transform .8s var(--ease),opacity .5s;color:#fff;padding-top:var(--st)}
@@ -90,23 +90,29 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #wdg{width:100%;max-width:640px;padding:18px 24px;border-radius:30px;background:var(--glass);display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
 #wdg b{font:800 clamp(44px,10vmin,76px)/1 "Didot","Bodoni 72",Georgia,serif}
 #wdg span{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;text-align:right;line-height:1.5}
-#grid{width:100%;max-width:640px;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:4px 0;justify-items:stretch;align-content:start;flex:1;overflow:hidden}
-@media(min-width:700px){:root{--cols:6}#grid,#wdg,#dock,#drawer .in{max-width:860px}}
+#grid{width:100%;position:relative;z-index:2;flex:1;overflow:hidden}
+#grid .app{position:absolute;left:0;top:0}
+#dh{position:absolute;inset:0;z-index:1;pointer-events:none;background:center/cover no-repeat;opacity:0;transform:scale(1.06);transition:opacity .2s}
+#os.depth[data-s=home] #dh{opacity:1;transition:opacity .4s .25s}
+#wdg{z-index:0}
+@media(min-width:700px){:root{--cols:6}#wdg,#dock,#drawer .in{max-width:860px}}
 .app{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;cursor:pointer;padding:10px 0;touch-action:none;opacity:0;transform:scale(1.3);transition:opacity .2s,transform .25s}
 .app span{max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
 .app.gone .ic{visibility:hidden!important}.app.gone span{opacity:0;transition:none}
 [data-s=home] .app{opacity:1;transform:none;transition:none}
 .app:active .ic{transform:scale(.88)}
-.ic{width:var(--is);height:var(--is);border-radius:30%;display:grid;place-items:center;box-shadow:0 4px 10px #0004;transition:transform .2s;overflow:hidden}
-.ic svg{width:56%;height:56%;fill:#fff}
-.ic img{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.ic{width:var(--is);height:var(--is);border-radius:30%;display:grid;place-items:center;transition:transform .2s;overflow:hidden;background:var(--g) center/100% 100% no-repeat;contain:paint}
+.ic svg{width:56%;height:56%;fill:#f6f0ee}
+.ic img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.ic.full{background:none}
+.ic.full img{object-fit:cover}
 .mini i img{width:100%;height:100%}
-.ic .lt{font:800 calc(var(--is)*.46)/1 system-ui;color:#fff;text-shadow:0 2px 6px #0004}
-.ic.cal{background:#f7f7f7;color:#111;font:700 calc(var(--is)*.46)/1 system-ui;position:relative}
-.ic.cal i{position:absolute;top:12%;font:700 calc(var(--is)*.16)/1 system-ui;color:#e5362f;font-style:normal;text-transform:uppercase}
+.ic .lt{font:800 calc(var(--is)*.46)/1 system-ui;color:#f6f0ee}
+.ic.cal{color:#f6f0ee;font:700 calc(var(--is)*.46)/1 system-ui;position:relative}
+.ic.cal i{position:absolute;top:12%;font:700 calc(var(--is)*.16)/1 system-ui;color:#ff9d94;font-style:normal;text-transform:uppercase}
 .ic.cal u{text-decoration:none;margin-top:18%}
-#dock{margin-top:16px;width:100%;max-width:640px;padding:4px 14px;border-radius:36px;background:var(--glass);display:grid;grid-template-columns:repeat(4,1fr);justify-items:stretch}
-#dock .app{font-size:0;gap:0;padding:10px 0}
+#dock{margin-top:16px;width:100%;max-width:640px;padding:4px 14px;border-radius:36px;background:var(--glass);display:flex;justify-content:space-around;align-items:center;min-height:calc(var(--is) + 28px);z-index:2}
+#dock .app{font-size:0;gap:0;padding:10px 0;flex:0 0 auto;width:calc(var(--is) + 10px)}
 
 /* ---------- app drawer ---------- */
 #drawer{position:absolute;inset:0;z-index:10;background:rgba(12,12,18,.985);padding:calc(var(--st) + 22px) 20px 0;display:flex;flex-direction:column;align-items:center;transform:translateY(100%);visibility:hidden;pointer-events:none;transition:transform .6s var(--ease),visibility 0s .6s}
@@ -118,11 +124,38 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #dg{display:grid;grid-template-columns:repeat(var(--cols),1fr);padding-bottom:70px}
 #drawer .app{touch-action:pan-y}
 
+/* ---------- depth wallpaper layers ---------- */
+#dl{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0;transition:opacity .2s}
+#os.depth[data-s=lock] #dl{opacity:1;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s .5s,transform .8s var(--ease)}
+#os.drag #dl{transition:none}
+/* ---------- edit mode: pick up / move apps, empty-area menu ---------- */
+#dim{position:absolute;inset:0;z-index:34;display:none;background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#os.editing #dim{display:block;animation:dimin .22s both}
+@keyframes dimin{from{opacity:0}}
+#dragl{position:absolute;inset:0;z-index:35;pointer-events:none}
+.app.gh{position:absolute;left:0;top:0;pointer-events:none;opacity:1!important;will-change:transform}
+.gh .ic{box-shadow:0 14px 30px #0009}
+.app.ph{visibility:hidden}
+#pmenu{position:absolute;z-index:36;width:200px;background:rgba(28,28,36,.94);border-radius:18px;padding:6px;display:none;flex-direction:column;box-shadow:0 12px 40px #0008}
+#pmenu.on{display:flex}
+#pmenu button{height:44px;border:0;background:none;color:#fff;font:600 15px system-ui;text-align:left;padding:0 14px;border-radius:12px}
+#pmenu button:active{background:rgba(255,255,255,.1)}
+#pmenu .dg{color:#ff6b61}
+#qm{position:absolute;left:50%;bottom:calc(var(--sb) + 150px);transform:translate(-50%,18px) scale(.92);z-index:36;display:flex;gap:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .3s var(--ease)}
+#os.qmenu #qm{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#qm button{height:50px;padding:0 22px 0 16px;border-radius:25px;border:0;background:rgba(28,28,36,.94);color:#fff;font:600 15px system-ui;display:flex;align-items:center;gap:9px;box-shadow:0 8px 28px #0007}
+#qm svg{width:20px;height:20px;fill:#fff}
+.win .ac.scr{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:calc(var(--st) + 56px) 24px 70px;box-sizing:border-box}
+.win .ac.scr .gs label.tg{flex-direction:row;align-items:center;justify-content:space-between}
+.win .ac.scr .gs label.tg input{width:46px;flex:none}
+.win .ac.scr .seg{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.win .ac.scr .seg .wb.on{background:#fff;color:#111}
 /* ---------- app windows ---------- */
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform,clip-path}
 .wc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;will-change:opacity}
 .win.live .wi{pointer-events:auto}
+.wg .ic{background:none}
 .wg{position:absolute;left:0;top:0;display:grid;place-items:center;pointer-events:none;will-change:transform,opacity}
 .win.closing{z-index:9}.win.closing .wi{pointer-events:none}
 .win .ac{opacity:0;transition:opacity .2s;width:100%;padding:0 24px}
@@ -210,6 +243,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <div id="wall"></div>
   <canvas id="rip"></canvas>
   <div id="ck"><div id="time">00:00</div><div id="date"></div><canvas id="tcv"></canvas></div>
+  <div id="dl"></div>
   <div id="aodx"><div id="aodd"></div><div id="aodb" class="bt"></div></div>
   <div id="nt"></div>
   <button class="sc" id="scl" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-1.5 2.5V22h-5V8.5L8 6zm3.2 8v3h1.6v-3z"/></svg></button>
@@ -217,8 +251,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <button id="orb" aria-label="Fingerprint"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"><path d="M12 30c0-11 9-19 20-19s20 8 20 19"/><path d="M19 33c0-8 6-14 13-14s13 6 13 14"/><path d="M26 36c0-4 3-7 6-7s6 3 6 7c0 8 2 12 5 16"/><path d="M32 36v6c0 6 2 10 4 13"/><path d="M19 40c1 6 3 10 6 14"/><path d="M12 38c0 8 3 14 7 19"/><path d="M45 40c0 4 1 8 2 11"/></svg><i class="bb"></i></button>
   <div id="hint">Hold the fingerprint or swipe up</div>
   <div id="sb"><span id="sbt"></span><span id="sbc">AURA</span><span class="bt"></span></div>
-  <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="grid"></div><div id="dock"></div></div>
+  <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="dh"></div><div id="grid"></div><div id="dock"></div></div>
   <div id="drawer"><div class="in"><input id="q" type="search" placeholder="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="dscroll"><div id="dg"></div></div></div></div>
+  <div id="dim"></div><div id="dragl"></div><div id="pmenu"></div>
+  <div id="qm"><button data-k="wp"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>Wallpaper</button><button data-k="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 2.6"/><circle cx="12" cy="12" r="3.2"/></svg>Settings</button></div>
   <div id="dlg"><div id="dc"></div></div>
   <button id="bar" aria-label="Close"></button>
   <button id="key" aria-label="Side key"></button>
@@ -248,7 +284,7 @@ let NT=[
 {a:'Calendar',l:'C',c:'#e5362f',t:'Design review',m:'Starts in 25 minutes · Room 4',w:'5m'},
 {a:'Weather',l:'W',c:'#1b5cff',t:'Rain expected',m:'Showers around 6 PM, bring an umbrella',w:'1h'}];
 const lang=undefined;
-let GS=null,gcK='',gcT=0,gT=0,st='aod',wi=0,idle,cur=null,drawerOn=false,dlgOn=false,wokeAt=0,inSetup=false;
+let gsN=0,icol=false,cutRaw='',cutUrl='',depthOn=true,cutBusy=false,cutErr='',pk=null,GS=null,gcK='',gcT=0,gT=0,st='aod',wi=0,idle,cur=null,drawerOn=false,dlgOn=false,wokeAt=0,inSetup=false;
 let apps=[];try{apps=JSON.parse(localStorage.getItem('aura-apps')||'[]')}catch(e){}
 try{wi=+localStorage.getItem('aura-wp')||0}catch(e){}
 let wurl='',wimg=null;try{wurl=localStorage.getItem('aura-wpimg')||''}catch(e){}
@@ -261,39 +297,160 @@ const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const third=x=>{const h=hue(x.n);return[x.n,`hsl(${h} 75% 58%)`,`hsl(${(h+35)%360} 80% 38%)`,`<span class="lt">${esc(x.n.trim().charAt(0).toUpperCase()||'?')}</span>`,x.u]};
 function tile(a,i,box){const e=document.createElement('div');e.className='app';e.style.setProperty('--i',i);e._a=a;
  const ic=a[0]==='Calendar'&&!a[5]?`<div class="ic cal"><i>${now().toLocaleDateString(lang,{weekday:'short'})}</i><u>${now().getDate()}</u></div>`
-  :`<div class="ic" style="background:linear-gradient(150deg,${a[1]},${a[2]})">${a[3]}</div>`;
+  :`<div class="ic${a[7]?' full':''}">${a[3]}</div>`;
  e.innerHTML=ic+`<span>${esc(a[0])}</span>`;e._open=()=>openApp(a,e.firstChild);box.appendChild(e);return e}
-function render(){
- ['#grid','#dock','#dg'].forEach(s=>$(s).textContent='');
- A.forEach((a,i)=>tile(a,i,$('#grid')));
- apps.forEach((x,i)=>tile(third(x),A.length+i,$('#grid')));
- D.forEach((a,i)=>tile(a,i+8,$('#dock')));
- allList().forEach((a,i)=>tile(a,Math.min(i,12),$('#dg')));
- const add=tile(['Add app','#3a3a46','#22222c','<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'],12,$('#dg'));add._open=showAdd;
- filter()}
+/* ---------- liquid-glass icon tiles ----------
+   base glass: one small translucent bitmap shared by every tile (drawer, anything not placed yet).
+   placed glass: home + dock tiles get their own bitmap with the blurred wallpaper bending through the edges; baked once per
+   position/wallpaper change and cached on the tile, so scrolling, dragging and opening apps cost nothing. */
+function baseGlass(){const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');
+ x.fillStyle='rgba(38,30,36,.36)';x.fillRect(0,0,n,n);
+ let g=x.createLinearGradient(0,0,n*.6,n*.95);g.addColorStop(0,'rgba(255,255,255,.28)');g.addColorStop(.5,'rgba(255,255,255,.03)');g.addColorStop(1,'rgba(255,255,255,.1)');x.fillStyle=g;x.fillRect(0,0,n,n);
+ g=x.createLinearGradient(0,0,n,n);g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(.5,'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(255,255,255,.32)');x.strokeStyle=g;x.lineWidth=3;x.beginPath();
+ if(x.roundRect)x.roundRect(1.5,1.5,n-3,n-3,n*.3);else x.rect(1.5,1.5,n-3,n-3);x.stroke();
+ document.documentElement.style.setProperty('--g',`url(${c.toDataURL('image/png')})`)}
+baseGlass();
+function tileGlass(r,S,reg,k,cx,cy){
+ const s=r.width,q=Math.min(devicePixelRatio||1,1.25),p=Math.max(8,Math.round(s*q)),cv=document.createElement('canvas');cv.width=cv.height=p;
+ const ctx=cv.getContext('2d'),im=ctx.createImageData(p,p),o=im.data,hw=s/2,R=s*.3,Rw=Math.min(13,s*.22),str=gs.r*.5,C=[0,0,0];
+ for(let j=0;j<p;j++){const py=(j+.5)/q-hw;for(let i=0;i<p;i++){const px=(i+.5)/q-hw,qx=Math.abs(px)-(hw-R),qy=Math.abs(py)-(hw-R);let nx,ny,sd;
+  if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py);sd=l-R}
+  else if(qx>qy){nx=Math.sign(px);ny=0;sd=qx-R}else{nx=0;ny=Math.sign(py);sd=qy-R}
+  const dep=-sd,t=dep<=0?0:Math.min(1,dep/Rw),f=(1-t)*(1-t),off=str*f,X0=r.left+px+hw,Y0=r.top+py+hw;
+  for(let c=0;c<3;c++){const m=1+(c-1)*.35*f,X=X0-nx*off*m,Y=Y0-ny*off*m;C[c]=samp(S,(cx+(X-cx)/k-reg.x)/reg.w,(cy+(Y-cy)/k-reg.y)/reg.h,c)}
+  const lu=.3*C[0]+.59*C[1]+.11*C[2],dot=nx*-.55+ny*-.83,sp=Math.max(0,dot)*Math.pow(1-t,3)*.5+Math.max(0,1-dep/1.2)*.2,sh=1-.16*Math.max(0,-dot)*(1-t)*(1-t),n=(j*p+i)*4;
+  for(let c=0;c<3;c++){let v=(lu+(C[c]-lu)*1.25)*.68*sh;v=v+(255-v)*.07+255*sp;o[n+c]=v>255?255:v<0?0:v}o[n+3]=255}}
+ ctx.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.9)}
+let giT=0;
+function glassIcons(){if(!GS||giT)return;giT=requestAnimationFrame(()=>{giT=0;
+ const W=os.clientWidth,H=os.clientHeight,reg={x:0,y:0,w:W,h:H},t0=performance.now();let more=false;
+ for(const t of $$('#grid .app,#dock .app')){if(t.style.display==='none'||t.classList.contains('ph'))continue;const ic=t.firstChild;if(!ic||ic.classList.contains('full'))continue;
+  const r=layoutRect(ic);if(r.width<8)continue;const key=[r.left,r.top,r.width,GS.n,W,H].join();if(ic._gk===key)continue;
+  if(performance.now()-t0>9){more=true;break}
+  ic.style.backgroundImage=`url(${tileGlass(r,GS,reg,1.06,W/2,H/2)})`;ic._gk=key}
+ if(more)glassIcons()})}
+function renderDrawer(){const dg=$('#dg');dg.textContent='';
+ allList().forEach((a,i)=>tile(a,Math.min(i,12),dg));
+ const add=tile(['Add app','#3a3a46','#22222c','<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'],12,dg);add._open=showAdd;filter()}
+function renderHome(){const g=$('#grid'),dk=$('#dock');g.textContent='';dk.textContent='';
+ homeIds().forEach((id,i)=>tile(REG.get(id),i,g));dockIds().forEach((id,i)=>tile(REG.get(id),i+8,dk));placeHome()}
+function render(){REG.clear();allList().forEach(a=>REG.set(idOf(a),a));defaults();renderHome();renderDrawer()}
 function filter(){const q=$('#q').value.trim().toLowerCase();$$('#dg .app').forEach(e=>{const n=e._a[0];e.style.display=(!q?true:n!=='Add app'&&n.toLowerCase().includes(q))?'':'none'})}
 $('#q').oninput=filter;
-function setWp(i){wi=i;glassAll();$('#wall').style.background='linear-gradient(#0008,#0002 30%,#0002 55%,#000a),'+(WP[i]||(wurl?`url("${wurl}") center/cover no-repeat`:WP[0]));try{localStorage.setItem('aura-wp',i)}catch(e){}$$('.sw button').forEach((b,j)=>b.classList.toggle('sel',j===i))}
+function setWp(i){wi=i;glassAll();$('#wall').style.background='linear-gradient(#0008,#0002 30%,#0002 55%,#000a),'+(WP[i]||(wurl?`url("${wurl}") center/cover no-repeat`:WP[0]));try{localStorage.setItem('aura-wp',i)}catch(e){}$$('.sw button').forEach((b,j)=>b.classList.toggle('sel',j===i));applyDepth()}
+/* ---------- home layout: every app sits at a free position (fractions of the home area); the dock is an ordered list ---------- */
+let LS={home:null,dock:null,pos:{}},DEF={dock:[],home:[]};
+const kvGet=k=>{try{const n=window.AuraNative;if(n&&n.kvGet){const v=n.kvGet(k);if(v)return v}}catch(e){}try{return localStorage.getItem(k)}catch(e){return null}};
+const kvSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}try{const n=window.AuraNative;n&&n.kvSet&&n.kvSet(k,v)}catch(e){}};
+try{const j=JSON.parse(kvGet('aura-l2')||'null');if(j&&typeof j==='object')Object.assign(LS,j)}catch(e){}
+const saveLS=()=>kvSet('aura-l2',JSON.stringify(LS));
+function defaults(){const web=apps.map(x=>idOf(third(x)));DEF.dock=NB?natDock:D.map(idOf);DEF.home=[...(NB?natHome:A.map(idOf)),...web]}
+const dockIds=()=>(LS.dock||DEF.dock).filter(id=>REG.has(id));
+const homeIds=()=>{const d=dockIds();return(LS.home||DEF.home).filter(id=>REG.has(id)&&!d.includes(id))};
+const onHome=id=>dockIds().includes(id)||homeIds().includes(id);
+function mat(){if(!LS.home)LS.home=homeIds();if(!LS.dock)LS.dock=dockIds()}
+function placeHome(){
+ const g=$('#grid'),gw=g.clientWidth,gh=g.clientHeight,ts=$$('#grid .app');if(!gw||!gh||!ts.length)return;
+ const cols=+getComputedStyle(g).getPropertyValue('--cols')||4,reg=Math.min(gw,860),cw=reg/cols,ox=(gw-reg)/2;
+ ts.forEach(t=>t.style.width=cw+'px');const th=ts[0].offsetHeight||90;if(gh<th*1.5)return;
+ const rows=Math.max(1,Math.floor((gh-4)/th)),occ=[];let dirty=false;
+ ts.forEach(t=>{const q=LS.pos[idOf(t._a)];if(q)occ.push([q[0]*gw,q[1]*gh])});
+ ts.forEach(t=>{const id=idOf(t._a);let q=LS.pos[id];
+  if(!q){let f=null;for(let r=0;r<rows&&!f;r++)for(let c=0;c<cols;c++){const x=ox+(c+.5)*cw,y=4+(r+.5)*th;if(!occ.some(o=>Math.abs(o[0]-x)<cw*.7&&Math.abs(o[1]-y)<th*.7)){f=[x,y];break}}
+   if(!f){t.style.display='none';return}t.style.display='';q=[f[0]/gw,f[1]/gh];LS.pos[id]=q;occ.push(f);dirty=true}
+  t.style.display='';t.style.left=Math.max(0,Math.min(gw-cw,q[0]*gw-cw/2))+'px';t.style.top=Math.max(0,Math.min(gh-th,q[1]*gh-th/2))+'px'});
+ if(dirty)saveLS();glassIcons()}
+function freeSpot(cx,cy,skip){const g=$('#grid'),gw=g.clientWidth,gh=g.clientHeight,ts=$$('#grid .app'),t0=ts[0],cw=t0?t0.offsetWidth:80,th=t0?t0.offsetHeight:90;
+ const others=ts.filter(t=>idOf(t._a)!==skip&&t.style.display!=='none').map(t=>{const q=LS.pos[idOf(t._a)];return q?[q[0]*gw,q[1]*gh]:null}).filter(Boolean);
+ const cl=(x,y)=>[Math.max(cw/2,Math.min(gw-cw/2,x)),Math.max(th/2,Math.min(gh-th/2,y))],ok=q=>!others.some(o=>Math.abs(o[0]-q[0])<cw*.7&&Math.abs(o[1]-q[1])<th*.7);
+ let b=cl(cx,cy);if(ok(b))return b;const cand=[];for(let dy=-5;dy<=5;dy++)for(let dx=-6;dx<=6;dx++)cand.push([dx*cw*.5,dy*th*.5]);
+ cand.sort((m,n)=>Math.hypot(m[0],m[1])-Math.hypot(n[0],n[1]));for(const c of cand){const q=cl(cx+c[0],cy+c[1]);if(ok(q))return q}return b}
+function flip(box,fn){const ts=[...box.children],b=ts.map(e=>e.style.display==='none'?NaN:e.getBoundingClientRect().left);fn();
+ [...box.children].forEach(e=>{const i=ts.indexOf(e);if(i<0||isNaN(b[i])||e.style.display==='none')return;const d=b[i]-e.getBoundingClientRect().left;if(d)e.animate([{transform:`translateX(${d}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1)'})})}
+const maxDock=()=>{const dk=$('#dock'),t=dk.querySelector('.app');return Math.max(4,Math.min(6,Math.floor((dk.clientWidth-28)/((t?t.offsetWidth:70)||70))))};
+function removeHome(id){mat();LS.home=LS.home.filter(i=>i!==id);LS.dock=LS.dock.filter(i=>i!==id);delete LS.pos[id];saveLS()}
+function addHome(id){mat();if(!LS.home.includes(id))LS.home.push(id);delete LS.pos[id];saveLS()}
+function delWeb(a){const i=apps.findIndex(x=>x.n===a[0]&&x.u===a[4]);if(i>-1)apps.splice(i,1);saveApps();removeHome(idOf(a));render()}
+/* long-press: icon lifts under the finger, menu appears, then it can be dragged anywhere (home area or dock) */
+function startPick(t,e){
+ const src=t.closest('#dock')?'dock':t.closest('#drawer')?'drawer':'home',a=t._a,id=idOf(a),items=[];
+ if(src==='drawer'){if(!onHome(id))items.push(['Add to home',()=>{addHome(id);renderHome()}])}else items.push(['Remove from home',()=>{removeHome(id);renderHome()}]);
+ if(a[5]){items.push(['App info',()=>NB.appInfo&&NB.appInfo(a[5])]);items.push(['Uninstall',()=>NB.uninstall(a[5]),1])}
+ if(a[4])items.push(['Delete app',()=>delWeb(a),1]);
+ if(!items.length)return;
+ const r=t.getBoundingClientRect(),gh=t.cloneNode(true);gh.className='app gh';gh.style.cssText=`width:${r.width}px;height:${r.height}px;transform:translate3d(${r.left}px,${r.top}px,0);transition:transform .18s cubic-bezier(.2,.9,.3,1.4)`;
+ $('#dragl').appendChild(gh);t.style.visibility='hidden';os.classList.add('editing');
+ pk={t,a,id,src,gh,w:r.width,h:r.height,r,ox:e.clientX-(r.left+r.width/2),oy:e.clientY-(r.top+r.height/2),moved:false,down:true,ph:src==='dock'?t:null,over:src==='dock',raf:0,px:0,py:0,items};
+ requestAnimationFrame(()=>{if(pk&&pk.gh===gh&&!pk.moved)gh.style.transform=`translate3d(${r.left}px,${r.top}px,0) scale(1.12)`});
+ showPMenu()}
+function showPMenu(){const p=pk,m=$('#pmenu');m.innerHTML=p.items.map((x,i)=>`<button data-i="${i}"${x[2]?' class="dg"':''}>${esc(x[0])}</button>`).join('');
+ [...m.children].forEach((b,i)=>b.onclick=()=>{const f=p.items[i][1];endEdit();try{f()}catch(e){}});
+ const mh=p.items.length*44+12,r=p.r;let x=Math.max(12,Math.min(innerWidth-212,r.left+r.width/2-100)),y=r.top-mh-12;if(y<50)y=r.bottom+12;m.style.left=x+'px';m.style.top=y+'px';m.classList.add('on')}
+const hidePMenu=()=>$('#pmenu').classList.remove('on');
+function endEdit(){const p=pk;pk=null;if(p){cancelAnimationFrame(p.raf);p.gh.remove();if(p.t.isConnected)p.t.style.visibility=''}os.classList.remove('editing','qmenu');hidePMenu()}
+function closePick(){const p=pk;if(!p)return;hidePMenu();
+ if(p.moved||!p.t.isConnected){endEdit();renderHome();return}
+ const a=p.gh.animate([{transform:p.gh.style.transform},{transform:`translate3d(${p.r.left}px,${p.r.top}px,0) scale(1)`}],{duration:140,fill:'forwards'});a.onfinish=a.oncancel=()=>{if(pk===p)endEdit()};os.classList.remove('editing')}
+function pkMove(e){const p=pk;if(!p.moved&&Math.hypot(e.clientX-sx,e.clientY-sy)<8)return;
+ if(!p.moved){p.moved=true;hidePMenu();p.gh.style.transition='none'}
+ if(p.src==='drawer')return;p.px=e.clientX-p.ox;p.py=e.clientY-p.oy;
+ if(!p.raf)p.raf=requestAnimationFrame(()=>{p.raf=0;if(pk!==p)return;p.gh.style.transform=`translate3d(${p.px-p.w/2}px,${p.py-p.h/2}px,0) scale(1.12)`;dockHover(p)})}
+function dockHover(p){const dk=$('#dock'),r=p.dr||(p.dr=dk.getBoundingClientRect()),inside=p.py>r.top-40&&p.py<r.bottom+40&&p.px>r.left-24&&p.px<r.right+24;
+ if(inside){const kids=[...dk.children].filter(e=>e!==p.ph&&e.style.display!=='none');
+  if(!p.over&&p.src!=='dock'&&kids.length>=maxDock())return;
+  let idx=0;kids.forEach(e=>{const b=e.getBoundingClientRect();if(b.left+b.width/2<p.px)idx++});
+  const ref=kids[idx]||null;
+  if(p.ph&&p.ph.parentNode===dk&&p.ph.style.display!=='none'&&p.ph.nextSibling===ref)return;
+  flip(dk,()=>{let n=p.ph;if(!n){n=p.t.cloneNode(true);n.className='app ph';n.style.cssText='';n._a=p.a;p.ph=n}n.style.display='';dk.insertBefore(n,ref)});p.over=true}
+ else if(p.over){flip(dk,()=>{if(p.src==='dock')p.ph.style.display='none';else{p.ph.remove();p.ph=null}});p.over=false}}
+function pkUp(){const p=pk;if(!p)return;p.down=false;
+ if(!p.moved)return;                       /* just a long-press: keep lifted icon + menu open */
+ if(p.src==='drawer'){closePick();return}
+ cancelAnimationFrame(p.raf);p.raf=0;dockHover(p);let tx,ty;
+ if(p.over&&p.ph&&p.ph.style.display!=='none'){const ids=[...$('#dock').children].filter(e=>e.style.display!=='none').map(e=>e===p.ph?p.id:idOf(e._a));
+  mat();LS.home=LS.home.filter(i=>i!==p.id);LS.dock=ids;delete LS.pos[p.id];const b=p.ph.getBoundingClientRect();tx=b.left+b.width/2-p.w/2;ty=b.top+b.height/2-p.h/2}
+ else{const g=$('#grid'),gr=g.getBoundingClientRect(),q=freeSpot(p.px-gr.left,p.py-gr.top,p.id);mat();LS.dock=LS.dock.filter(i=>i!==p.id);if(!LS.home.includes(p.id))LS.home.push(p.id);
+  LS.pos[p.id]=[q[0]/g.clientWidth,q[1]/g.clientHeight];tx=gr.left+q[0]-p.w/2;ty=gr.top+q[1]-p.h/2}
+ saveLS();const fin=()=>{if(pk===p){endEdit();renderHome()}};
+ const an=p.gh.animate([{transform:p.gh.style.transform},{transform:`translate3d(${tx}px,${ty}px,0) scale(1)`}],{duration:190,easing:'cubic-bezier(.2,.9,.3,1)',fill:'forwards'});an.onfinish=an.oncancel=fin}
+/* empty-area long-press: Wallpaper / Settings */
+const ICW='<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>';
+const showQM=()=>os.classList.add('editing','qmenu'),closeQM=()=>os.classList.remove('editing','qmenu');
+$$('#qm button').forEach(b=>b.onclick=()=>{const wp=b.dataset.k==='wp';openApp(wp?['Wallpaper','#ff8a3d','#5b3df5',ICW,null,null,'aura-wp']:['Settings','#8e8e99','#44444d',A[7][3],null,null,'aura-set'],b);closeQM()});
+
+/* ---------- depth wallpaper: subject cutout drawn in front of the clock (lock) and widget (home) ---------- */
+try{cutRaw=localStorage.getItem('aura-cut')||'';depthOn=localStorage.getItem('aura-depth')!=='0'}catch(e){}
+function bakeCut(){if(cutUrl){URL.revokeObjectURL(cutUrl);cutUrl=''}if(!cutRaw){applyDepth();return}
+ const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
+  x.globalCompositeOperation='source-atop';const g=x.createLinearGradient(0,0,0,c.height);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+  c.toBlob(b=>{if(b)cutUrl=URL.createObjectURL(b);applyDepth()},'image/png')}catch(e){applyDepth()}};im.onerror=applyDepth;im.src=cutRaw}
+function applyDepth(){const on=!!(depthOn&&cutUrl&&wurl&&wi>=WP.length);os.classList.toggle('depth',on);
+ const v=on?`url("${cutUrl}")`:'';$('#dl').style.backgroundImage=v;$('#dh').style.backgroundImage=v}
+function importCut(url){const im=new Image();im.onload=()=>{try{const W=wimg&&wimg.naturalWidth||im.naturalWidth,H=wimg&&wimg.naturalHeight||im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);
+  let d=c.toDataURL('image/webp',.92);if(d.indexOf('image/webp')<0)d=c.toDataURL('image/png');cutRaw=d;try{localStorage.setItem('aura-cut',d)}catch(e){}depthOn=true;try{localStorage.setItem('aura-depth','1')}catch(e){}
+  cutBusy=false;cutErr='';bakeCut()}catch(e){cutBusy=false;cutErr='failed'}window._ds&&_ds()};im.onerror=()=>{cutBusy=false;cutErr='failed';window._ds&&_ds()};im.src=url}
+function autoCut(){if(!(NB&&NB.segment)||!wurl)return;cutBusy=true;cutErr='';window._ds&&_ds();try{NB.segment(wurl)}catch(e){cutBusy=false}}
+window.auraCutout=importCut;window.auraCutoutFail=m=>{cutBusy=false;cutErr=m||'failed';window._ds&&_ds()};
+
 /* ---------- native bridge (APK build): swaps the demo apps for the phone's real installed apps ---------- */
 const NB=window.AuraNative&&typeof AuraNative.getApps==='function'?AuraNative:null;
 const AURA=['Aura','#8e8e99','#44444d',A[7][3],null,null,'aura'];
 let REAL=[],pins=null;try{pins=JSON.parse(localStorage.getItem('aura-pins')||'null')}catch(e){}
-const allList=()=>NB?[AURA,...REAL,...apps.map(third)]:[...A,...apps.map(third),...D];
-function loadReal(){let list=[];try{list=JSON.parse(NB.getApps())||[]}catch(e){}
- REAL=list.filter(x=>x&&x.p&&x.n).map(x=>[x.n,'transparent','transparent',`<img src="${x.i||''}" alt="" draggable="false">`,null,x.p]).sort((a,b)=>a[0].localeCompare(b[0],undefined,{sensitivity:'base'}));
+const idOf=a=>a[5]||a[4]||a[0],REG=new Map();
+const allList=()=>NB?[...REAL,...apps.map(third)]:[...A,...apps.map(third),...D];
+let natDock=[],natHome=[];
+try{icol=kvGet('aura-icol')==='1'}catch(e){}
+const rgbCols=v=>{const m=String(v||'').split(',').map(Number);if(m.length<3||m.some(isNaN))return['transparent','transparent'];return[`rgb(${m[0]*.82|0},${m[1]*.82|0},${m[2]*.82|0})`,`rgb(${m[0]*.41|0},${m[1]*.41|0},${m[2]*.41|0})`]};
+function loadReal(){let list=[];try{list=JSON.parse((NB.getAppsStyled?NB.getAppsStyled(icol):NB.getApps())||'[]')||[]}catch(e){}
+ REAL=list.filter(x=>x&&x.p&&x.n).map(x=>{const c=rgbCols(x.c);return[x.n,c[0],c[1],`<img src="${x.i||''}" alt="" draggable="false">`,null,x.p,null,x.f?1:0]}).sort((a,b)=>a[0].localeCompare(b[0],undefined,{sensitivity:'base'}));
  const used=new Set(),dock=[];
  [/dialer|phone/i,/messag|mms|sms/i,/chrome|browser|firefox|brave|edge/i,/camera/i].forEach(r=>{const m=REAL.find(a=>!used.has(a[5])&&r.test(a[5]+' '+a[0]));if(m){used.add(m[5]);dock.push(m)}});
  for(const a of REAL){if(dock.length>=4)break;if(!used.has(a[5])){used.add(a[5]);dock.push(a)}}
- D=dock;const rest=REAL.filter(a=>!used.has(a[5]));
- A=[AURA,...(pins?pins.map(q=>rest.find(a=>a[5]===q)).filter(Boolean):rest.slice(0,11))]}
+ natDock=dock.map(idOf);natHome=REAL.filter(a=>!used.has(a[5])).slice(0,11).map(idOf)}
 function iconCols(im){try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){const w=.15+(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/255*3;r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}if(!n)throw 0;r=r/n*.82|0;g=g/n*.82|0;b=b/n*.82|0;return[`rgb(${r},${g},${b})`,`rgb(${r*.5|0},${g*.5|0},${b*.5|0})`]}catch(e){return['#3a3a46','#16161c']}}
-function nativeMenu(a){const p=a[5],inDock=D.some(x=>x[5]===p),pinned=A.some(x=>x[5]===p);
- dlg(`<h2>${esc(a[0])}</h2><p>${esc(p)}</p><div class="row"><button class="b2" id="ac">Cancel</button>${inDock?'':`<button class="b1" id="pn">${pinned?'Unpin':'Pin'}</button>`}<button class="b3" id="un">Uninstall</button></div>`);
- $('#ac').onclick=closeDlg;
- const pn=$('#pn');if(pn)pn.onclick=()=>{const cp=A.slice(1).map(x=>x[5]);pins=pinned?cp.filter(x=>x!==p):[...cp,p];try{localStorage.setItem('aura-pins',JSON.stringify(pins))}catch(e){}loadReal();render();closeDlg()};
- $('#un').onclick=()=>{closeDlg();try{NB.uninstall(p)}catch(e){}}}
 if(NB)loadReal();
-render();setWp(wi);
+render();setWp(wi);bakeCut();
+if(window.ResizeObserver)new ResizeObserver(()=>placeHome()).observe($('#grid'));addEventListener('resize',placeHome);
 
 /* ---------- lock screen content ---------- */
 const ago=ms=>{const m=Math.max(0,(Date.now()-ms)/6e4|0);return m<1?'now':m<60?m+'m':m<1440?(m/60|0)+'h':(m/1440|0)+'d'};
@@ -364,7 +521,7 @@ function glassPrev(){const pg=$('.pg');if(!pg)return;const pv=pg.parentNode.getB
  lens(pg,{w:sw,h:sh,d:sx.getImageData(0,0,sw,sh).data},{x:pv.left,y:pv.top,w:pv.width,h:pv.height},1,0,0)}
 function glassAll(){clearTimeout(gT);gT=setTimeout(()=>requestAnimationFrame(()=>{
  const W=os.clientWidth,H=os.clientHeight,dv=Math.max(1,gs.b*.6),sw=Math.max(16,Math.round(W/dv)),sh=Math.max(16,Math.round(H/W*sw)),S=srcFrom(sw,sh,c=>paintWall(c,wi));
- GL.forEach(a=>{const e=$(a[0]);e&&lens(e,S,{x:0,y:0,w:W,h:H},a[1],W/2,H/2)});glassPrev();GS=S;schedClock()}),50)}
+ GL.forEach(a=>{const e=$(a[0]);e&&lens(e,S,{x:0,y:0,w:W,h:H},a[1],W/2,H/2)});glassPrev();GS=S;S.n=++gsN;glassIcons();schedClock()}),50)}
 /* lock-screen clock: letters are rendered once per minute into a canvas (wallpaper refracted through the glyphs + rim light + soft shadow). Nothing runs per frame. AOD keeps the plain text. */
 function schedClock(){clearTimeout(gcT);gcT=setTimeout(glassClock,30)}
 function glassClock(){
@@ -407,7 +564,7 @@ function reset(){clearTimeout(idle);
  if(st==='lock')idle=setTimeout(sleep,15000);
  else if(st==='home')idle=setTimeout(()=>{if(cur&&(cur._web||cur._keep))reset();else sleep()},30000)}
 function killWin(w){w._anim.forEach(x=>x.cancel());w.remove();relW(w)}
-function sleep(){if(inSetup)return;$$('.win').forEach(w=>w._c?killWin(w):w._close(true));closeDrawer(true);closeDlg();set('aod')}
+function sleep(){if(inSetup)return;endEdit();$$('.win').forEach(w=>w._c?killWin(w):w._close(true));closeDrawer(true);closeDlg();set('aod')}
 function buzz(){try{navigator.vibrate(8)}catch(e){}}
 function wake(){wokeAt=Date.now();buzz();if(NB&&NB.getNotifs){loadNT();renderNT()}try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}set('lock')}
 function unlock(){buzz();set('home')}
@@ -468,7 +625,7 @@ const bez=(x1,y1,x2,y2)=>{const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx,cy=3*y1,by=3*
 const springFn=(z,T,v=0)=>{const w0=Math.log(100)/(z*T),wd=w0*Math.sqrt(1-z*z),X=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+(z*w0-v)/wd*Math.sin(wd*t)),r=1-X(T);return u=>{if(u>=1)return 1;return X(T*u)+r*u*u*(3-2*u)}};
 const EASE_UNLOCK=HAS_LIN?spring(.58,1):'cubic-bezier(.2,.9,.2,1)';if(HAS_LIN)os.style.setProperty('--sp',spring(.56,1));
 /* unlock: every icon flies in from beyond the edges (centre icons first), big + blurred, and springs into place */
-function homeIn(){if(!document.body.animate)return;
+function homeIn(){glassIcons();if(!document.body.animate)return;
  const cx=os.clientWidth/2,cy=os.clientHeight*.46,E=EASE_UNLOCK;
  $$('#grid .app,#dock .app').forEach(e=>{const r=layoutRect(e),dx=r.left+r.width/2-cx,dy=r.top+r.height/2-cy,dl=Math.min(200,Math.hypot(dx,dy)*.28)+(e.closest('#dock')?45:0);
   e.animate([{transform:`translate(${dx*.7}px,${dy*.7}px) scale(1.8)`,opacity:0},{transform:'none',opacity:1}],{duration:950,delay:dl,easing:E,fill:'backwards'});
@@ -509,6 +666,46 @@ function morph(w,f,t,o){
   wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
   wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3))]}
+const WB=(t,fn)=>{const b=document.createElement('button');b.className='wb';b.textContent=t;b.style.cssText='margin:8px 4px 0;display:inline-flex';b.onclick=fn;return b};
+function auraPanel(w,kind){
+ const ac=w.querySelector('.ac'),sw=ac.querySelector('.sw');
+ if(kind==='wp'||kind==='all'){
+  sw.style.display='flex';WP.forEach((g,i)=>{const b=document.createElement('button');b.style.background=g;b.onclick=()=>setWp(i);sw.appendChild(b)});
+  const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';
+  const cb=document.createElement('button');cb.className='cw';
+  const paintCb=()=>{cb.style.background=wurl?`url("${wurl}") center/cover`:'';cb.textContent=wurl?'':'+'};paintCb();
+  const pick=()=>fi.click();cb.onclick=()=>wurl?setWp(WP.length):pick();
+  fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+   im.onload=()=>{const m=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*m);c.height=Math.round(im.height*m);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    const d=c.toDataURL('image/jpeg',.86);try{localStorage.setItem('aura-wpimg',d)}catch(e){}
+    const n=new Image();n.onload=()=>{wurl=d;wimg=n;cutRaw='';try{localStorage.removeItem('aura-cut')}catch(e){}bakeCut();setWp(WP.length);paintCb();ds();autoCut()};n.src=d};
+   im.onerror=()=>URL.revokeObjectURL(u);im.src=u;fi.value=''};
+  sw.append(cb);
+  const r1=document.createElement('div');r1.append(WB('Choose photo',pick),fi);sw.after(r1);
+  const dp=document.createElement('div');dp.className='gs';
+  dp.innerHTML='<label class="tg"><span>Depth effect</span><input id="dpt" type="checkbox"></label><div id="dst" style="opacity:.7;font-size:12px;text-align:center;line-height:1.4"></div>';
+  const dpt=dp.querySelector('#dpt'),dst=dp.querySelector('#dst');dpt.checked=depthOn;dpt.onchange=()=>{depthOn=dpt.checked;try{localStorage.setItem('aura-depth',depthOn?'1':'0')}catch(e){}applyDepth()};
+  const cf=document.createElement('input');cf.type='file';cf.accept='image/png,image/webp';cf.style.display='none';cf.onchange=()=>{const f=cf.files&&cf.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>importCut(rd.result);rd.readAsDataURL(f);cf.value=''};
+  const r2=document.createElement('div');
+  if(NB&&NB.segment)r2.append(WB('Auto cutout',autoCut));
+  r2.append(WB('Import cutout',()=>cf.click()),WB('Remove',()=>{cutRaw='';try{localStorage.removeItem('aura-cut')}catch(e){}bakeCut();ds()}),cf);
+  dp.append(r2);ac.appendChild(dp);
+  function ds(){dst.textContent=cutBusy?'Cutting out the subject…':cutErr?'Cutout failed. Import a PNG with a transparent background instead.':cutRaw?'Subject cutout ready. It sits in front of the clock.':wurl&&wi>=WP.length?'Tap Auto cutout, or import a PNG cutout of your photo.':'Choose a photo to use the depth effect.'}
+  ds();window._ds=ds}
+ if(kind==='set'||kind==='all'){
+  const gp=document.createElement('div');gp.className='gs';
+  gp.innerHTML=`<div class="pv"><div class="pg"></div></div><label><span>Blur<b id="gbv"></b></span><input id="gb" type="range" min="0" max="30" step="1"></label><label><span>Refraction<b id="grv"></b></span><input id="gr" type="range" min="0" max="60" step="1"></label>`;
+  ac.appendChild(gp);
+  const gb=gp.querySelector('#gb'),gr=gp.querySelector('#gr'),sync=()=>{gp.querySelector('#gbv').textContent=gs.b;gp.querySelector('#grv').textContent=gs.r};
+  gb.value=gs.b;gr.value=gs.r;sync();setTimeout(glassPrev,480);
+  gb.oninput=()=>{gs.b=+gb.value;sync();glassAll()};gr.oninput=()=>{gs.r=+gr.value;sync();glassAll()};gb.onchange=gr.onchange=saveGlass;
+  const sg=document.createElement('div');sg.className='seg';
+  LAY.forEach(x=>{const b=WB(x[1],()=>{lay=x[0];os.dataset.l=lay;try{localStorage.setItem('aura-layout',lay)}catch(e){}LS.pos={};saveLS();placeHome();[...sg.children].forEach(c=>c.classList.toggle('on',c===b))});b.style.margin='0';if(lay===x[0])b.classList.add('on');sg.appendChild(b)});
+  const r3=document.createElement('div');
+  r3.append(WB('Reset home layout',()=>{LS={home:null,dock:null,pos:{}};saveLS();renderHome()}),WB('Run setup again',()=>{closeApp();setTimeout(runSetup,450)}));
+  let cl=null;if(NB&&NB.getAppsStyled){cl=document.createElement('div');cl.className='gs';cl.innerHTML='<label class="tg"><span>Colour icons</span><input type="checkbox"></label>';
+   const ci=cl.querySelector('input');ci.checked=icol;ci.onchange=()=>{icol=ci.checked;kvSet('aura-icol',icol?'1':'0');loadReal();render()}}
+  ac.append(...(cl?[cl]:[]),sg,r3);setWp(wi)}}
 function openApp(a,el){
  buzz();os.classList.remove('uncover');
  const r=rectOf(el);
@@ -517,8 +714,8 @@ function openApp(a,el){
  if(drawerOn)closeDrawer('fade');
  if(cur)cur._close();
  {const t=rectOf(target);$('#home').style.transformOrigin=(t.left+t.width/2)+'px '+(t.top+t.height/2)+'px'}
- const nat=!!a[5],cal=a[0]==='Calendar'&&!nat,set_=(a[0]==='Settings'&&!nat)||a[6]==='aura',web=!!a[4];
- let ca=a[1],cb=a[2];if(nat){const im=el.querySelector('img');[ca,cb]=im?iconCols(im):['#3a3a46','#16161c']}
+ const nat=!!a[5],cal=a[0]==='Calendar'&&!nat,kind=a[6]==='aura-wp'?'wp':a[6]==='aura-set'?'set':(a[0]==='Settings'&&!nat)?'all':null,set_=!!kind,web=!!a[4];
+ let ca=a[1],cb=a[2];if(nat&&ca==='transparent'){const im=el.querySelector('img');[ca,cb]=im?iconCols(im):['#3a3a46','#16161c']}
  const w=document.createElement('div');w.className='win';
  if(nat){w._keep=w._native=1;w.innerHTML='<div class="ac"></div>';
  }else if(web){w._web=1;
@@ -528,26 +725,9 @@ function openApp(a,el){
  }else{
   w.innerHTML='<div class="ac"><h1></h1><p></p><div class="sw"></div></div>';
   w.querySelector('h1').textContent=a[0];
-  w.querySelector('p').textContent=set_?'Wallpaper':cal?now().toLocaleDateString(lang,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Coming soon';
+  w.querySelector('p').textContent=kind==='wp'?'Lock & home screen':set_?'Launcher':cal?now().toLocaleDateString(lang,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Coming soon';
   const sw=w.querySelector('.sw');
-  if(set_){const gp=document.createElement('div');gp.className='gs';
-   gp.innerHTML=`<div class="pv"><div class="pg"></div></div><label><span>Blur<b id="gbv"></b></span><input id="gb" type="range" min="0" max="30" step="1"></label><label><span>Refraction<b id="grv"></b></span><input id="gr" type="range" min="0" max="60" step="1"></label>`;
-   w.querySelector('.ac').appendChild(gp);
-   const gb=gp.querySelector('#gb'),gr=gp.querySelector('#gr'),sync=()=>{gp.querySelector('#gbv').textContent=gs.b;gp.querySelector('#grv').textContent=gs.r};
-   gb.value=gs.b;gr.value=gs.r;sync();setTimeout(glassPrev,480);
-   gb.oninput=()=>{gs.b=+gb.value;sync();glassAll()};gr.oninput=()=>{gs.r=+gr.value;sync();glassAll()};gb.onchange=gr.onchange=saveGlass;
-   sw.style.display='flex';WP.forEach((g,i)=>{const b=document.createElement('button');b.style.background=g;b.onclick=()=>setWp(i);sw.appendChild(b)});
-   const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';
-   const cb=document.createElement('button');cb.className='cw';
-   const paintCb=()=>{cb.style.background=wurl?`url("${wurl}") center/cover`:'';cb.textContent=wurl?'':'+'};paintCb();
-   const pick=()=>fi.click();cb.onclick=()=>wurl?setWp(WP.length):pick();
-   const ch=document.createElement('button');ch.className='wb';ch.textContent='Choose photo';ch.style.cssText='margin-top:14px;display:inline-flex';ch.onclick=pick;
-   fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
-    im.onload=()=>{const m=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*m);c.height=Math.round(im.height*m);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-     const d=c.toDataURL('image/jpeg',.86);try{localStorage.setItem('aura-wpimg',d)}catch(e){}
-     const n=new Image();n.onload=()=>{wurl=d;wimg=n;setWp(WP.length);paintCb()};n.src=d};
-    im.onerror=()=>URL.revokeObjectURL(u);im.src=u;fi.value=''};
-   sw.append(cb);sw.after(ch,fi);const rs=document.createElement('button');rs.className='wb';rs.textContent='Run setup again';rs.style.cssText='margin:14px 0 0 8px;display:inline-flex';rs.onclick=()=>{closeApp();setTimeout(runSetup,450)};ch.after(rs);setWp(wi)}
+  if(set_){w.querySelector('.ac').classList.add('scr');auraPanel(w,kind)}
  }
  w.style.color=cal?'#111':'#fff';
  const face=document.createElement('div');face.className='wi';face.style.background=cal?'#f4f4f6':`linear-gradient(150deg,${ca},${cb})`;
@@ -606,7 +786,7 @@ function showAdd(){
   if(!/^[a-z][a-z0-9+.-]*:/i.test(u))u='https://'+u;
   if(!/^(https?:|data:text\/html)/i.test(u)){$('#au').focus();return}
   let n=$('#an').value.trim();if(!n){try{n=new URL(u).hostname.replace(/^(www|m|en\.m)\./,'').split('.')[0]}catch(e){n='App'}n=n.charAt(0).toUpperCase()+n.slice(1)}
-  apps.push({n:n.slice(0,14),u});saveApps();render();closeDlg()};
+  apps.push({n:n.slice(0,14),u});saveApps();if(LS.home)LS.home.push(idOf(third(apps[apps.length-1])));saveLS();render();closeDlg()};
  $('#ad').onclick=go;$$('#dc input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')go()});
  setTimeout(()=>$('#an').focus(),50)}
 function confirmRemove(a){
@@ -617,20 +797,28 @@ function confirmRemove(a){
 $('#bar').onclick=()=>{cur?closeApp():drawerOn&&closeDrawer()};
 
 /* ---------- gestures ---------- */
-let pv=0,pf=0,sy=0,sx=0,dn=null,drag=false,lpt=0,lp=false,topDrag=false,pdn=false,vy=0,ly=0,lt2=0;
-os.addEventListener('pointerdown',e=>{pdn=true;vy=0;ly=e.clientY;lt2=performance.now();sy=e.clientY;sx=e.clientX;dn=e.target.closest&&e.target.closest('.app');drag=st==='lock'&&!dlgOn;lp=false;reset();
+let noClose=false,pv=0,pf=0,sy=0,sx=0,dn=null,drag=false,lpt=0,lp=false,topDrag=false,pdn=false,vy=0,ly=0,lt2=0;
+os.addEventListener('pointerdown',e=>{
+ if(pk){const g=pk.gh.getBoundingClientRect();if(e.clientX>=g.left&&e.clientX<=g.right&&e.clientY>=g.top&&e.clientY<=g.bottom&&pk.src!=='drawer'){pk.down=true;pk.moved=false;sx=e.clientX;sy=e.clientY;pk.gh.style.transition='none'}else if(!e.target.closest('#pmenu'))closePick();return}
+ if(os.classList.contains('qmenu')){if(!e.target.closest('#qm'))closeQM();return}
+ noClose=!!(e.target.closest&&e.target.closest('.scr')&&e.target.closest('.scr').scrollHeight>e.target.closest('.scr').clientHeight+4);
+ pdn=true;vy=0;ly=e.clientY;lt2=performance.now();sy=e.clientY;sx=e.clientX;dn=e.target.closest&&e.target.closest('.app');drag=st==='lock'&&!dlgOn;lp=false;reset();
  topDrag=st==='home'&&!cur&&!drawerOn&&!dlgOn&&e.clientY<70;
  if((st==='lock'||st==='aod')&&e.target.closest('#orb'))scanStart();
- clearTimeout(lpt);if(dn&&(dn._a[4]||dn._a[5])&&st==='home')lpt=setTimeout(()=>{lp=true;buzz();confirmRemove(dn._a)},550)});
+ clearTimeout(lpt);
+ if(st==='home'&&!cur&&!dlgOn){
+  if(dn&&dn._a[0]!=='Add app'&&(!dn.closest('#drawer')||drawerOn))lpt=setTimeout(()=>{lp=true;buzz();startPick(dn,e)},420);
+  else if(!dn&&!drawerOn&&e.clientY>70&&!e.target.closest('#wdg,#bar,#key,#dlg,#drawer'))lpt=setTimeout(()=>{lp=true;buzz();showQM()},520)}});
 os.addEventListener('pointermove',e=>{
+ if(pk){if(pk.down)pkMove(e);return}
  if(pdn){const tn=performance.now(),dt=tn-lt2;if(dt>0){vy=vy*.5+((ly-e.clientY)/dt*1000)*.5;ly=e.clientY;lt2=tn}
-  if(cur&&!cur._c&&!drawerOn&&!dlgOn){const dy=e.clientY-sy,dx=e.clientX-sx;if((cur._fq||dy<-16)&&Math.abs(dx)<Math.abs(dy)*1.6+30)follow(dx,Math.min(0,dy))}}
+  if(cur&&!cur._c&&!drawerOn&&!dlgOn&&!noClose){const dy=e.clientY-sy,dx=e.clientX-sx;if((cur._fq||dy<-16)&&Math.abs(dx)<Math.abs(dy)*1.6+30)follow(dx,Math.min(0,dy))}}
  if(scanT&&Math.hypot(e.clientX-sx,e.clientY-sy)>16)scanStop();
  if(lpt&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(lpt);
  if(drag){const p=Math.max(0,Math.min(1,(sy-e.clientY)/(innerHeight*.35)));if(p>0){pv=p;if(!pf)pf=requestAnimationFrame(()=>{pf=0;os.classList.add('drag');os.style.setProperty('--p',pv)})}}});
-function cancelAll(){pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
+function cancelAll(){if(pk){pk.down=false;if(pk.moved)closePick();return}pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
 os.addEventListener('pointercancel',cancelAll);
-os.addEventListener('pointerup',e=>{pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
+os.addEventListener('pointerup',e=>{if(pk){pkUp();return}pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
  const dy=e.clientY-sy,dx=e.clientX-sx,tap=Math.abs(dy)<14&&Math.abs(dx)<14,t=dn;
  dn=null;drag=false;os.classList.remove('drag');
  if(lp){lp=false;return}
@@ -641,12 +829,12 @@ os.addEventListener('pointerup',e=>{pdn=false;cancelAnimationFrame(pf);pf=0;clea
   if(st==='lock'){if(e.target.closest('button,.nt'))os.style.setProperty('--p',0);else if($('#nt').classList.contains('open'))$('#nt').classList.remove('open');else sleep();return}
   if(st==='home'&&!dlgOn&&!cur&&t&&t===e.target.closest('.app'))t._open();
   return}
- const up=dy<-Math.max(60,Math.min(130,innerHeight*.14))&&Math.abs(dx)<Math.abs(dy)*1.2;
- if(cur&&cur._fq){(up||(vy>700&&dy<-24))?closeApp(Math.max(0,vy)):unfollow();return}
+ const up=!noClose&&dy<-Math.max(60,Math.min(130,innerHeight*.14))&&Math.abs(dx)<Math.abs(dy)*1.2;
+ if(cur&&cur._fq){(up||(!noClose&&vy>700&&dy<-24))?closeApp(Math.max(0,vy)):unfollow();return}
  if(st==='lock'){up?unlock():os.style.setProperty('--p',0)}
  else if(up&&!dlgOn){if(cur)closeApp(Math.max(0,vy));else if(st==='home'&&!drawerOn&&dy<-90)openDrawer()}});
 let lt=0;$('#home').addEventListener('click',e=>{if(e.target.closest('.app')||e.target.closest('#wdg'))return;const n=Date.now();if(n-lt<350)sleep();lt=n});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():sleep()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():sleep()});
 
 /* ---------- first-run setup (built from the launcher's own apps) ---------- */
 const LAY=[['classic','Classic','Clock widget and a roomy grid'],['clean','Clean','Just your apps, bigger icons'],['dense','Compact','Five columns, more apps']];
@@ -660,7 +848,7 @@ const SETUP=[
  ()=>`<h2>Choose your wallpaper</h2><div class="opts w">${WP.map((g,i)=>`<button data-w="${i}" aria-label="Wallpaper ${i+1}" class="${wi===i?'sel':''}" style="background:${g}"></button>`).join('')}</div>`,
  ()=>`<h2>Choose your homescreen</h2><div class="opts l">${LAY.map(x=>`<button data-l="${x[0]}" class="${lay===x[0]?'sel':''}">${mini(x[0])}<b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>`,
  ()=>`<h1>All set</h1><p>Your launcher is ready</p>`];
-function runSetup(){if(inSetup)return;inSetup=true;let n=0;
+function runSetup(){if(inSetup)return;inSetup=true;let n=0;const lay0=lay;
  const el=document.createElement('div');el.id='setup';
  el.innerHTML='<div id="sbg"></div><button id="sskip" class="wb">Skip</button><div id="sbody"></div><div id="sctl"><div id="sdots">'+SETUP.map(()=>'<s></s>').join('')+'</div><button id="snext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
  ['pointerdown','pointerup','pointermove','pointercancel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation()));
@@ -670,7 +858,7 @@ function runSetup(){if(inSetup)return;inSetup=true;let n=0;
   body.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{setWp(+b.dataset.w);bg.style.background=wpCss();pick(b,'[data-w]')});
   body.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lay=b.dataset.l;os.dataset.l=lay;pick(b,'[data-l]')})};
  const go=k=>{n=k;body.classList.add('sw');setTimeout(()=>{draw();body.classList.remove('sw')},240)};
- const done=()=>{try{localStorage.setItem('aura-setup','1');localStorage.setItem('aura-layout',lay)}catch(e){}
+ const done=()=>{try{localStorage.setItem('aura-setup','1');localStorage.setItem('aura-layout',lay)}catch(e){}if(lay!==lay0){LS.pos={};saveLS();placeHome()}
   inSetup=false;try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
   if(st!=='home')set('home');el.classList.add('out');setTimeout(()=>el.remove(),600)};
  el.querySelector('#snext').onclick=()=>n<SETUP.length-1?go(n+1):done();
@@ -679,7 +867,7 @@ function runSetup(){if(inSetup)return;inSetup=true;let n=0;
 /* hooks the Android wrapper calls */
 window.auraRefresh=()=>{if(NB){loadReal();render()}};
 window.auraResume=()=>{if(cur&&cur._native)closeApp()};
-window.auraBack=()=>{dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():0};
+window.auraBack=()=>{pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():0};
 window.auraHome=()=>{dlgOn&&closeDlg();drawerOn&&closeDrawer();if(cur&&!cur._native)closeApp()};
 let setupDone=false;try{setupDone=localStorage.getItem('aura-setup')==='1'}catch(e){}
 if(!setupDone||location.hash==='#setup')runSetup();

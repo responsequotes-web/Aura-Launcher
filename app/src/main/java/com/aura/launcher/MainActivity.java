@@ -10,9 +10,15 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
@@ -23,6 +29,14 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentationResult;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -108,9 +122,13 @@ public class MainActivity extends Activity {
 
     private class Bridge {
 
-        /** JSON: [{"n":"Chrome","p":"com.android.chrome","i":"data:image/png;base64,..."}, ...] */
+        /** JSON: [{"n":"Chrome","p":"com.android.chrome","i":"data:image/png;base64,...","c":"r,g,b","f":1?}, ...]
+         *  i = just the icon's glyph (the launcher draws its own glass tile behind it); f = icon is full-bleed art, shown as is */
         @JavascriptInterface
-        public String getApps() {
+        public String getApps() { return getAppsStyled(false); }
+
+        @JavascriptInterface
+        public String getAppsStyled(boolean colour) {
             JSONArray out = new JSONArray();
             try {
                 PackageManager pm = getPackageManager();
@@ -120,10 +138,13 @@ public class MainActivity extends Activity {
                 for (ResolveInfo r : list) {
                     String pkg = r.activityInfo.packageName;
                     if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+                    Glyph g = glyph(r.loadIcon(pm), 120, !colour);
                     JSONObject o = new JSONObject();
                     o.put("n", String.valueOf(r.loadLabel(pm)));
                     o.put("p", pkg);
-                    o.put("i", "data:image/png;base64," + iconPng(r.loadIcon(pm), 120));
+                    o.put("i", "data:image/png;base64," + g.png);
+                    o.put("c", g.rgb);
+                    if (g.full) o.put("f", 1);
                     out.put(o);
                 }
             } catch (Exception ignored) {}
@@ -211,13 +232,73 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
 
+        /** small key/value store that survives the app being killed (the launcher's saved layout) */
+        @JavascriptInterface
+        public String kvGet(String k) { return getSharedPreferences("aura", 0).getString(k, null); }
+
+        @JavascriptInterface
+        public void kvSet(String k, String v) { getSharedPreferences("aura", 0).edit().putString(k, v).apply(); }
+
+        /** opens the system "App info" page of an app */
+        @JavascriptInterface
+        public void appInfo(String pkg) {
+            try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception ignored) {}
+        }
+
+        /** depth wallpaper: cuts the main subject out of the photo (ML Kit, on-device). Result comes back via auraCutout(dataUrl). */
+        @JavascriptInterface
+        public void segment(final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        byte[] raw = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
+                        BitmapFactory.Options o = new BitmapFactory.Options();
+                        o.inJustDecodeBounds = true;
+                        BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                        int sample = 1;
+                        while (Math.max(o.outWidth, o.outHeight) / sample > 1280) sample *= 2;
+                        o = new BitmapFactory.Options();
+                        o.inSampleSize = sample;
+                        Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                        if (bmp == null) { cutFail("Could not read the photo"); return; }
+                        final SubjectSegmenter seg = SubjectSegmentation.getClient(
+                                new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build());
+                        seg.process(InputImage.fromBitmap(bmp, 0))
+                            .addOnSuccessListener(new OnSuccessListener<SubjectSegmentationResult>() {
+                                public void onSuccess(final SubjectSegmentationResult r) {
+                                    new Thread(new Runnable() {
+                                        public void run() {
+                                            try {
+                                                Bitmap fg = r.getForegroundBitmap();
+                                                if (fg == null) { cutFail("No subject found"); return; }
+                                                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                                                fg.compress(Bitmap.CompressFormat.PNG, 100, bo);
+                                                js("window.auraCutout&&auraCutout('data:image/png;base64,"
+                                                        + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP) + "')");
+                                            } catch (Throwable t) { cutFail("Cutout failed"); }
+                                            try { seg.close(); } catch (Exception ignored) {}
+                                        }
+                                    }).start();
+                                }
+                            })
+                            .addOnFailureListener(new OnFailureListener() {
+                                public void onFailure(Exception e) {
+                                    cutFail("Needs Google Play services to download the cutout model");
+                                    try { seg.close(); } catch (Exception ignored) {}
+                                }
+                            });
+                    } catch (Throwable t) { cutFail("Cutout failed"); }
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public void openSettings() {
             startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        }
-        @JavascriptInterface
-        public void appInfo(String pkg) {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
         @JavascriptInterface
         public void uninstall(String pkg) {
@@ -227,6 +308,109 @@ public class MainActivity extends Activity {
                 startActivity(i);
             } catch (Exception ignored) {}
         }
+    }
+
+    private void cutFail(String m) { js("window.auraCutoutFail&&auraCutoutFail('" + m.replace("'", "") + "')"); }
+
+    private static class Glyph { String png; String rgb = ""; boolean full; }
+
+    /** Splits an app icon into its glyph (foreground / themed monochrome layer) so it can sit on the launcher's glass tile. */
+    private static Glyph glyph(Drawable d, int size, boolean white) {
+        Glyph g = new Glyph();
+        Bitmap whole = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, size, size);
+        d.draw(new Canvas(whole));
+        g.rgb = avgRgb(whole);
+        Bitmap out = null;
+        if (Build.VERSION.SDK_INT >= 26 && d instanceof AdaptiveIconDrawable) {
+            AdaptiveIconDrawable ad = (AdaptiveIconDrawable) d;
+            Drawable layer = null;
+            if (white && Build.VERSION.SDK_INT >= 33) layer = ad.getMonochrome();   // the app's own themed-icon glyph
+            boolean mono = layer != null;
+            if (layer == null) layer = ad.getForeground();
+            if (layer != null) {
+                Bitmap fg = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                layer.setBounds(0, 0, size, size);
+                layer.draw(new Canvas(fg));
+                float cov = coverage(fg);
+                if (!mono && cov > 0.82f) {                                       // art that fills the whole icon
+                    out = white ? keyOut(whole) : null;                           // flat colour behind a glyph -> keep just the glyph
+                    if (out == null) { g.full = true; out = whole; }
+                }
+                else if (white && (mono || cov < 0.5f)) out = silhouette(fg);     // glyph -> soft white
+                else out = fg;                                                    // big solid shapes stay in colour (a white blob looks worse)
+            }
+        }
+        if (out == null) {                                                        // old-style icon
+            out = white ? keyOut(whole) : null;
+            if (out == null) { g.full = true; out = whole; }                      // can't be split: shown as is
+        }
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        out.compress(Bitmap.CompressFormat.PNG, 100, bo);
+        g.png = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+        return g;
+    }
+
+    /** old-style icon on one flat colour: make that colour transparent and paint what is left soft white; null if it isn't that simple */
+    private static Bitmap keyOut(Bitmap whole) {
+        int n = whole.getWidth(), m = Math.max(3, n / 20);
+        int[] cs = { whole.getPixel(m, m), whole.getPixel(n - 1 - m, m), whole.getPixel(m, n - 1 - m), whole.getPixel(n - 1 - m, n - 1 - m) };
+        int r = 0, g = 0, b = 0;
+        for (int c : cs) {
+            if ((c >>> 24) < 200) return null;
+            r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255;
+        }
+        r /= 4; g /= 4; b /= 4;
+        for (int c : cs) if (colourDist(c, r, g, b) > 36) return null;           // corners must agree: a flat background
+        int[] px = new int[n * n];
+        whole.getPixels(px, 0, n, 0, 0, n, n);
+        int lo = n * 18 / 108, hi = n * 90 / 108, hit = 0, all = 0;
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+            int c = px[y * n + x];
+            float k = (float) Math.min(1, Math.max(0, (colourDist(c, r, g, b) - 34) / 46)) * ((c >>> 24) / 255f);
+            if (y >= lo && y < hi && x >= lo && x < hi) { all++; if (k > 0.8f) hit++; }
+            px[y * n + x] = (((int) (k * 255)) << 24) | 0x00F6F0EE;
+        }
+        float cov = all == 0 ? 0 : hit / (float) all;
+        if (cov < 0.03f || cov > 0.5f) return null;                              // nothing there, or a big solid shape
+        Bitmap o = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+        o.setPixels(px, 0, n, 0, 0, n, n);
+        return o;
+    }
+
+    private static double colourDist(int c, int r, int g, int b) {
+        int dr = ((c >> 16) & 255) - r, dg = ((c >> 8) & 255) - g, db = (c & 255) - b;
+        return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    private static Bitmap silhouette(Bitmap src) {
+        Bitmap o = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        p.setColorFilter(new PorterDuffColorFilter(0xFFF6F0EE, PorterDuff.Mode.SRC_IN));
+        new Canvas(o).drawBitmap(src, 0, 0, p);
+        return o;
+    }
+
+    /** share of the visible 72/108 window that is opaque */
+    private static float coverage(Bitmap b) {
+        int n = b.getWidth(), a = n * 18 / 108, z = n * 90 / 108, hit = 0, all = 0;
+        for (int y = a; y < z; y += 2) for (int x = a; x < z; x += 2) { all++; if ((b.getPixel(x, y) >>> 24) > 200) hit++; }
+        return all == 0 ? 0 : hit / (float) all;
+    }
+
+    /** saturation-weighted average colour "r,g,b" (used to tint the app-opening animation) */
+    private static String avgRgb(Bitmap b) {
+        Bitmap s = Bitmap.createScaledBitmap(b, 12, 12, true);
+        double r = 0, g = 0, bl = 0, n = 0;
+        for (int y = 0; y < 12; y++) for (int x = 0; x < 12; x++) {
+            int c = s.getPixel(x, y);
+            if ((c >>> 24) < 200) continue;
+            int cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255;
+            double w = .15 + (Math.max(cr, Math.max(cg, cb)) - Math.min(cr, Math.min(cg, cb))) / 255.0 * 3;
+            r += cr * w; g += cg * w; bl += cb * w; n += w;
+        }
+        if (n == 0) return "";
+        return (int) (r / n) + "," + (int) (g / n) + "," + (int) (bl / n);
     }
 
     private static String iconPng(Drawable d, int size) {
