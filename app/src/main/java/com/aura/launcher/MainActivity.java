@@ -212,6 +212,14 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openSettings() {
+            startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+        @JavascriptInterface
+        public void appInfo(String pkg) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }
+        @JavascriptInterface
         public void uninstall(String pkg) {
             try {
                 Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg));
