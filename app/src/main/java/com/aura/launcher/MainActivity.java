@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -19,9 +20,14 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.util.Base64;
@@ -63,6 +69,11 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         live = new WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= 28) {   // draw behind the camera cut-out, so the island sits around it
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
 
         web = new WebView(this);
         setContentView(web);
@@ -108,7 +119,7 @@ public class MainActivity extends Activity {
         js("window.auraResume&&auraResume()");   // closes the app-opening card when you come back
     }
 
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
+    @Override protected void onPause() { js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
 
     @Override protected void onNewIntent(Intent intent) {      // Home button pressed
         super.onNewIntent(intent);
@@ -123,7 +134,73 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** the media session that is playing (else the first one with a track). Needs notification access. */
+    private MediaController player() {
+        try {
+            MediaSessionManager sm = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
+            MediaController first = null;
+            for (MediaController c : sm.getActiveSessions(new ComponentName(this, NotifService.class))) {
+                if (c.getMetadata() == null) continue;
+                PlaybackState s = c.getPlaybackState();
+                if (s != null && s.getState() == PlaybackState.STATE_PLAYING) return c;
+                if (first == null) first = c;
+            }
+            return first;
+        } catch (Exception e) { return null; }   // access not granted
+    }
+
+    private static String text(MediaMetadata m, String a, String b) {
+        CharSequence v = m.getText(a);
+        if (v == null || v.length() == 0) v = m.getText(b);
+        return v == null ? "" : v.toString();
+    }
+
     private class Bridge {
+        /** what is playing now, as JSON. The cover is only sent when it differs from the track the page already has. */
+        @JavascriptInterface
+        public String media(String haveKey) {
+            try {
+                MediaController c = player();
+                if (c == null) return "";
+                MediaMetadata m = c.getMetadata();
+                if (m == null) return "";
+                String title = text(m, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+                if (title.length() == 0) return "";
+                String artist = text(m, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+                PlaybackState s = c.getPlaybackState();
+                boolean playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
+                long pos = s == null ? 0 : s.getPosition();
+                if (playing) pos += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+                String key = c.getPackageName() + "|" + title + "|" + artist;
+                JSONObject o = new JSONObject();
+                o.put("key", key); o.put("pkg", c.getPackageName()); o.put("t", title); o.put("a", artist);
+                o.put("playing", playing); o.put("pos", Math.max(0, pos)); o.put("dur", m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+                if (!key.equals(haveKey)) {
+                    Bitmap art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                    if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                    if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+                    if (art != null) {
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        Bitmap.createScaledBitmap(art, 200, 200, true).compress(Bitmap.CompressFormat.JPEG, 85, out);
+                        o.put("art", "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+                    }
+                }
+                return o.toString();
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public void mediaCmd(String cmd) {
+            MediaController c = player();
+            if (c == null) return;
+            MediaController.TransportControls t = c.getTransportControls();
+            PlaybackState s = c.getPlaybackState();
+            if ("next".equals(cmd)) t.skipToNext();
+            else if ("prev".equals(cmd)) t.skipToPrevious();
+            else if (s != null && s.getState() == PlaybackState.STATE_PLAYING) t.pause();
+            else t.play();
+        }
+
 
         /** JSON: [{"n":"Chrome","p":"com.android.chrome","i":"data:image/png;base64,...","c":"r,g,b","f":1?}, ...]
          *  i = just the icon's glyph (the launcher draws its own glass tile behind it); f = icon is full-bleed art, shown as is */
