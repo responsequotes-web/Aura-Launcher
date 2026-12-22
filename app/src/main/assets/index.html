@@ -15,6 +15,7 @@ input{user-select:text;-webkit-user-select:text}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;overscroll-behavior:none}
 #os{position:fixed;inset:0;overflow:hidden;background:var(--bg);--dur:.42s}
 #rip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;display:none}
+#wash{position:absolute;inset:0;z-index:47;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(circle at var(--wx,50%) var(--wy,85%),#fff 0,rgba(255,255,255,.94) 28%,rgba(236,241,255,.8) 100%)}
 #wall{position:absolute;inset:0;opacity:.92;border-radius:80px;transform:translate(var(--ox,0px),calc(-14% + var(--oy,0px))) scale(.27);transition:opacity .6s,transform .8s var(--ease)}
 [data-s=lock] #wall{opacity:1;border-radius:0;transform:scale(calc(1 + var(--p,0)*.08))}
 [data-s=home] #wall{opacity:1;border-radius:0;transform:scale(1.06);transition:opacity .6s,transform .5s var(--ease)}
@@ -315,6 +316,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 <div id="os" data-s="aod">
   <div id="wall"></div>
   <canvas id="rip"></canvas>
+  <div id="wash"></div>
   <div id="ck"><div id="time">00:00</div><div id="date"></div><canvas id="tcv"></canvas></div>
   <div id="dl"></div>
   <div id="aodx"><div id="aodd"></div><div id="aodb" class="bt"></div></div>
@@ -640,7 +642,7 @@ if(window.ResizeObserver){const ro=new ResizeObserver(glassAll);GL.forEach(a=>ro
 addEventListener('resize',glassAll);
 
 /* ---------- power states ---------- *//* ---------- power states ---------- */
-function set(s){const pv=st;st=s;$('#nt').classList.remove('open');os.dataset.s=s;os.classList.remove('drag');os.style.setProperty('--p',0);reset();if(s==='home'&&pv!=='home'&&!noHomeIn)homeIn();const rc=$('#rip');if(rc&&s!=='lock'){rc.style.transition='opacity .22s';rc.style.opacity=0;setTimeout(()=>{if(st!=='lock')rc.style.display='none'},300)}}
+function set(s){const pv=st;st=s;$('#nt').classList.remove('open');os.dataset.s=s;os.classList.remove('drag');os.style.setProperty('--p',0);reset();if(s==='home'&&pv!=='home'&&!noHomeIn)homeIn();if(s==='lock')setTimeout(ripPrep,900);const rc=$('#rip');if(rc&&s!=='lock'){rc.style.transition='opacity .22s';rc.style.opacity=0;setTimeout(()=>{if(st!=='lock')rc.style.display='none'},300)}}
 function reset(){clearTimeout(idle);
  if(st==='lock')idle=setTimeout(sleep,15000);
  else if(st==='home')idle=setTimeout(()=>{if(cur&&(cur._web||cur._keep))reset();else sleep()},30000)}
@@ -652,21 +654,26 @@ function unlock(){buzz();set('home');faceId()}
 $('#key').onclick=e=>{e.stopPropagation();st==='aod'?wake():sleep()};
 $('#orb').onclick=e=>{e.stopPropagation();if(e.detail===0&&st==='lock')unlock()};
 /* fingerprint: hold to scan (ripple is pure CSS transform/opacity, only runs while held) */
-const SCAN_MS=560;os.style.setProperty('--scan',SCAN_MS+'ms');let scanT=0;
-function scanStart(){scanStop();os.classList.add('scan');bubble();ripple();scanT=setTimeout(()=>{scanT=0;os.classList.remove('scan');try{navigator.vibrate([12,40,12])}catch(e){}set('home')},SCAN_MS)}
+const SCAN_MS=460;os.style.setProperty('--scan',SCAN_MS+'ms');let scanT=0,washA=null;
+function scanStart(){scanStop();os.classList.add('scan');if(!ripple())bubble();wash();scanT=setTimeout(()=>{scanT=0;os.classList.remove('scan');try{navigator.vibrate([12,40,12])}catch(e){}set('home')},SCAN_MS)}
+/* soft white flash that hides the lock -> home switch (opacity only) */
+function wash(){const w=$('#wash'),b=$('#orb').getBoundingClientRect(),T=SCAN_MS+420;if(!w.animate)return;
+ w.style.setProperty('--wx',(b.left+b.width/2)+'px');w.style.setProperty('--wy',(b.top+b.height/2)+'px');
+ washA=w.animate([{opacity:0},{opacity:0,offset:.36},{opacity:.85,offset:SCAN_MS/T},{opacity:0}],{duration:T,easing:'linear'})}
 /* touch = one glass bubble springs out under the finger and fades (plays once, independent of how long you hold) */
 function bubble(){const b=$('.bb');if(!b||!b.animate)return;b.getAnimations().forEach(a=>a.cancel());
  b.animate([{transform:'scale(.3)'},{transform:'scale(1.12)'}],{duration:750,easing:EASE_UNLOCK,fill:'forwards'});
  b.animate([{opacity:0},{opacity:.6,offset:.14},{opacity:.5,offset:.45},{opacity:0}],{duration:850,easing:'ease-out',fill:'forwards'})}
-/* ripple: GPU water wave. The wallpaper is a texture; a wave packet travels out from the fingerprint and pushes pixels along its slope, so the image itself bends (with a slight colour split and a glint on the crests) */
-const RFS='precision highp float;uniform sampler2D T;uniform vec2 R,C;uniform float t,q;'+
-'float w(float r,float f,float L){float x=r-f+L*1.4;return exp(-x*x/(5.2*L*L))*sin(6.2832*x/L);}'+
-'void main(){vec2 d=gl_FragCoord.xy-C;float r=length(d),L=46.*q,f=t*540.*q;vec2 n=d/max(r,1.);'+
-'float a=min(1.,t*14.)*pow(max(0.,1.-t/1.25),1.4)/(1.+r/(260.*q));'+
-'float s=(w(r+2.*q,f,L)-w(r-2.*q,f,L))/(4.*q)*a;vec2 o=n*s*90.*q*q;vec3 c;'+
-'c.r=texture2D(T,(gl_FragCoord.xy-o*.8)/R).r;c.g=texture2D(T,(gl_FragCoord.xy-o)/R).g;c.b=texture2D(T,(gl_FragCoord.xy-o*1.2)/R).b;'+
-'float k=dot(n,vec2(-.6,.8))*s*q*1.8;c+=k;float al=smoothstep(0.,1.,length(o)/q+abs(k)*6.);'+
-'gl_FragColor=vec4(clamp(c,0.,1.)*al,al);}';
+/* ripple: a thick glass ring bursts out of the fingerprint. GPU lens: inside the ring band the screen is bent, split into rainbow fringes and lit on the rim */
+const RFS='precision highp float;uniform sampler2D T;uniform vec2 R,C;uniform float f,w,k;'+
+'vec3 tx(vec2 p){return texture2D(T,p/R).rgb;}'+
+'void main(){vec2 d=gl_FragCoord.xy-C;float r=length(d),x=(r-f)/w,ax=abs(x);if(ax>=1.){gl_FragColor=vec4(0.);return;}'+
+'vec2 n=d/max(r,1.),o=n*w*.42*x/sqrt(1.15-x*x);'+
+'vec3 c=vec3(tx(gl_FragCoord.xy-o*.78).r,tx(gl_FragCoord.xy-o).g,tx(gl_FragCoord.xy-o*1.24).b);'+
+'float e=smoothstep(.45,1.,ax),l=dot(n,vec2(-.6,.8));'+
+'c+=(.5+.5*cos(6.2832*(x*1.1+vec3(0.,.33,.67)))-.45)*e*.4;'+
+'c+=e*e*(.2+.65*l*l*l*l)+.07*(1.-ax);'+
+'float al=k*(1.-smoothstep(.86,1.,ax));gl_FragColor=vec4(clamp(c,0.,1.)*al,al);}';
 let rg,ripRAF=0;
 function rgl(){if(rg!==undefined)return rg;rg=false;
  try{const cv=$('#rip'),gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)return rg;
@@ -676,20 +683,34 @@ function rgl(){if(rg!==undefined)return rg;rg=false;
   gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const at=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));
-  const u=n=>gl.getUniformLocation(p,n);rg={cv,gl,R:u('R'),C:u('C'),t:u('t'),q:u('q'),k:''}}catch(e){rg=false}
+  const u=n=>gl.getUniformLocation(p,n);rg={cv,gl,R:u('R'),C:u('C'),f:u('f'),w:u('w'),k:u('k'),key:''}}catch(e){rg=false}
  return rg}
-function ripple(){try{rip_()}catch(e){}}
-function rip_(){if(st!=='lock'||Date.now()-wokeAt<700)return;const g=rgl();if(!g)return;
- const{cv,gl}=g,W=os.clientWidth,H=os.clientHeight,q=Math.min(devicePixelRatio||1,2),key=wi+'|'+W+'|'+H+'|'+q+'|'+(wurl?wurl.length+wurl.slice(-16):'');
- cv.width=Math.round(W*q);cv.height=Math.round(H*q);cv.style.cssText='display:block;opacity:1';gl.viewport(0,0,cv.width,cv.height);
- if(g.k!==key){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;paintWall(c,wi);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);g.k=key}
- const b=$('#orb').getBoundingClientRect();gl.uniform2f(g.R,cv.width,cv.height);gl.uniform2f(g.C,(b.left+b.width/2)*q,cv.height-(b.top+b.height/2)*q);gl.uniform1f(g.q,q);
- cancelAnimationFrame(ripRAF);const t0=performance.now();let f0=0;
- const fr=now=>{const t=(now-t0)/1e3;if(t>=1.25){cv.style.opacity=0;cv.style.display='none';return}
-  if(st!=='lock'){if(!f0)f0=now;if(now-f0>260)return}
-  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(g.t,t);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);ripRAF=requestAnimationFrame(fr)};
- ripRAF=requestAnimationFrame(fr)}
-function scanStop(){clearTimeout(scanT);scanT=0;os.classList.remove('scan')}
+/* the clock is painted into the texture so the ring bends it too */
+function paintClock(x,q){x.save();x.scale(q,q);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+ for(const id of['#time','#date']){const e=$(id),c=getComputedStyle(e),r=e.getBoundingClientRect();if(!r.width)continue;
+  x.globalAlpha=+c.opacity;x.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;if('letterSpacing'in x)x.letterSpacing=c.letterSpacing==='normal'?'0px':c.letterSpacing;
+  x.fillText(c.textTransform==='uppercase'?e.textContent.toUpperCase():e.textContent,r.left+r.width/2,r.top+r.height/2)}
+ x.restore()}
+/* built ahead of the touch, so the first frame of the ring has no upload hitch */
+function ripPrep(){if(st!=='lock')return null;const g=rgl();if(!g)return null;
+ const{cv,gl}=g,W=os.clientWidth,H=os.clientHeight,q=Math.min(devicePixelRatio||1,1.5),flat=!os.classList.contains('tg')&&!os.classList.contains('depth'),
+ key=[wi,W,H,q,wurl?wurl.length+wurl.slice(-16):'',flat?$('#time').textContent+$('#date').textContent:''].join('|');
+ if(g.key!==key){cv.width=Math.round(W*q);cv.height=Math.round(H*q);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;paintWall(c,wi);if(flat)paintClock(c.getContext('2d'),q);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(g.k,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);g.key=key}
+ g.q=q;g.flat=flat;return g}
+function ripple(){try{return rip_()}catch(e){return false}}
+function rip_(){if(st!=='lock'||Date.now()-wokeAt<700)return false;const g=ripPrep();if(!g)return false;
+ const{cv,gl,q}=g,b=$('#orb').getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,far=Math.hypot(Math.max(cx,os.clientWidth-cx),Math.max(cy,os.clientHeight-cy));
+ cv.style.cssText='display:block;opacity:1'+(g.flat?';z-index:6':'');gl.viewport(0,0,cv.width,cv.height);
+ gl.uniform2f(g.R,cv.width,cv.height);gl.uniform2f(g.C,cx*q,cv.height-cy*q);
+ cancelAnimationFrame(ripRAF);const T=.72;let el=0,last=0,f0=0;
+ const fr=now=>{el+=last?Math.min(34,now-last):16;last=now;const u=el/1e3/T;if(u>=1){cv.style.display='none';return}
+  if(st!=='lock'){if(!f0)f0=now;if(now-f0>300)return}
+  const e=1-Math.pow(1-u,2.2);
+  gl.uniform1f(g.f,(30+e*far)*q);gl.uniform1f(g.w,(26+80*e)*q);gl.uniform1f(g.k,Math.min(1,u*12)*(1-sm((u-.65)/.35)));
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);ripRAF=requestAnimationFrame(fr)};
+ ripRAF=requestAnimationFrame(fr);return true}
+function scanStop(){if(scanT&&washA){washA.cancel();washA=null}clearTimeout(scanT);scanT=0;os.classList.remove('scan')}
 $('#scl').onclick=e=>{e.stopPropagation();buzz();e.currentTarget.classList.toggle('on')};
 $('#scr').onclick=e=>{e.stopPropagation();unlock();setTimeout(()=>{const t=$$('#dock .app').find(x=>x._a[0]==='Camera');t&&openApp(t._a,t.firstChild)},420)};
 
@@ -727,7 +748,7 @@ function cardOf(w){const W=os.clientWidth,H=os.clientHeight,c=getComputedStyle(w
 function morph(w,f,t,o){
  const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wc=w._wc,wg=w._wg,gs=w._gs,open=o.mode==='open';
  wg.style.display='';
- const small=f.width<=t.width?f:t,other=small===f?t:f,N=64,qs=[],fn=springFn(open?.74:.58,1,o.v||0);
+ const small=f.width<=t.width?f:t,other=small===f?t:f,N=64,qs=[],fn=springFn(open?.8:.76,1,o.v||0);
  for(let i=0;i<=N;i++){
   const u=i/N,e=fn(u),ee=Math.max(-.12,e>1&&!open?1+(e-1)*.35:e);
   const k=Math.max(0,small===f?ee:1-ee);
@@ -747,6 +768,23 @@ function morph(w,f,t,o){
   wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
   wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3))]}
+/* home behind an app (OriginOS): pushed back + soft, then sharpens. Blur is dropped if the phone can't hold the frame rate */
+let slow=0,depthA=[];
+function fpsCheck(){let n=0,t0=0;const f=t=>{if(!t0)t0=t;else n++;if(t-t0<360)requestAnimationFrame(f);else if(n*1000/(t-t0)<45)slow++;else if(slow===1)slow=0};requestAnimationFrame(f)}
+function depthFx(open){depthA.forEach(a=>a.cancel());depthA=[];if(st!=='home'||!os.animate)return;
+ const flat=!os.classList.contains('depth'),k=(z,o,b)=>Object.assign({transform:`scale(${z})`},o===null?{}:{opacity:o},slow<2?{filter:`blur(${b}px)`}:{}),
+ run=(el,far,near,d)=>depthA.push($(el).animate(open?[near,far]:[far,near],{duration:d,easing:open?'cubic-bezier(.3,.6,.3,1)':'cubic-bezier(.22,.7,.25,1)'}));
+ run('#home',k(flat?1.1:1,.45,9),k(1,1,0),open?420:520);
+ run('#wall',k(flat?1.17:1.06,null,13),k(1.06,null,0),open?420:520);
+ fpsCheck()}
+function veil(on){['#home','#wall'].forEach(x=>$(x).style.filter=on&&slow<2?'blur(9px)':'')}
+/* music app: the whole window is pulled up into the island (transform + opacity only) */
+function suck(w,from,dur){const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wg=w._wg,gs=w._gs,g0=Math.min(1.7,Math.min(W,H)/gs),s0=Math.max(.05,from.width/W),x0=from.left+from.width/2,y0=from.top+from.height/2,y1=ISL.offsetTop+17,E=bez(.45,0,.18,1),K=[],G=[];
+ fc.style.clipPath='inset(0px round 72px)';wg.style.display='';
+ for(let i=0;i<=32;i++){const u=i/32,e=E(u),sy=s0+(.045-s0)*e,sx=sy*(1-.3*sm(u*1.5)),cx=x0+(W/2-x0)*e,cy=y0+(y1-y0)*e,op=u<.62?1-u*.16:.9*(1-(u-.62)/.38);
+  K.push({transform:`translate3d(${cx-W*sx/2}px,${cy-H*sy/2}px,0) scale(${sx},${sy})`,opacity:op});
+  G.push({transform:`translate3d(${cx-gs/2}px,${cy-gs/2}px,0) scale(${g0*sy})`,opacity:op})}
+ const o={duration:dur,easing:'linear',fill:'both'};return[fc.animate(K,o),wg.animate(G,o)]}
 const WB=(t,fn)=>{const b=document.createElement('button');b.className='wb';b.textContent=t;b.style.cssText='margin:8px 4px 0;display:inline-flex';b.onclick=fn;return b};
 function auraPanel(w,kind){
  const ac=w.querySelector('.ac'),sw=ac.querySelector('.sw');
@@ -820,33 +858,34 @@ function openApp(a,el){
  setTimeout(()=>{if(!w._c)w.classList.add('live')},380);
  os.appendChild(w);
  w._hide.forEach(hideI);
- w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:760,mode:'open',nat});
+ w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:540,mode:'open',nat});
  w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];
   if(nat){/* card is now full screen: icon stays centred like a splash, THEN the real app launches */
    const W=os.clientWidth,H=os.clientHeight;wg.style.transform=`translate3d(${W/2-w._gs/2}px,${H/2-w._gs/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/w._gs)})`;wg.style.opacity=1;wg.style.display='';
    setTimeout(()=>{if(w._c)return;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()},90)}
   else wg.style.display='none';if(w._mount)w._mount()}).catch(()=>{});
  w._close=(fast,v)=>{if(w._c)return;w._c=1;w.classList.add('closing');w.classList.remove('open','live');
-  if(cur===w){cur=null;os.classList.remove('inapp');if(!fast){os.classList.add('uncover');setTimeout(()=>os.classList.remove('uncover'),900)}}
+  veil(0);
+  if(cur===w){cur=null;os.classList.remove('inapp');if(!fast){depthFx(false);os.classList.add('uncover');setTimeout(()=>os.classList.remove('uncover'),900)}}
   const done=()=>{w.remove();relW(w)};
   if(fast){w._anim.forEach(x=>x.cancel());done();return}
   const from=w._fq||cardOf(w);
   w._anim.forEach(x=>x.cancel());clearCard(w);if(nat)wg.style.transform=wg.style.opacity='';
-  const toI=nat&&islandTake(a[5]),q=toI||targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=760;
-  if(toI)relW(w);
-  /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
-  w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(56,24+(v||0)*.02)});
+  if(nat&&islandTake(a[5])){relW(w);w._anim=suck(w,from,520)}
+  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=560;
+   /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
+   w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)})}
   w._anim[0].finished.then(done).catch(()=>{})};
  requestAnimationFrame(()=>w.classList.add('open'));
- cur=w;os.classList.add('inapp');reset()}
+ cur=w;os.classList.add('inapp');depthFx(true);reset()}
 function closeApp(v){if(cur){buzz();cur._close(0,v)}}
 /* interactive close: the app card shrinks and rises under the finger */
 let fRAF=0;
 function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientWidth,H=os.clientHeight,p=Math.min(1,-dy/(H*.5)),s=1-.42*p,wd=W*s,hh=H*s,L=(W-wd)/2+dx*.7,T=(H-hh)/2+dy*.62,rad=46*Math.min(1,p*3);
- if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none'}
+ if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none';veil(1)}
  w._fq={left:L,top:T,width:wd,height:hh,rad};
  if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;if(cur===w&&w._fq&&!w._c)setCard(w,w._fq)})}
-function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);
+function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);veil(0);
  w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:620,mode:'open',nog:1});
  w._anim[0].finished.then(()=>{if(w._c||w._fq)return;w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none'}).catch(()=>{})}
 
@@ -1050,7 +1089,7 @@ const islBump=()=>ISL.animate&&ISL.animate([{scale:'1'},{scale:'1.13 1.08'},{sca
 const artSlot=()=>({left:os.clientWidth/2-97,top:ISL.offsetTop+5,width:24,height:24});
 /* closing the music app: its card shrinks into the island instead of back into the icon */
 function islandTake(pkg){pollMedia();if(!MED||!MED.playing||MED.pkg!==pkg)return null;
- ISL.classList.add('incoming');setTimeout(()=>{ISL.classList.remove('incoming');islBump()},690);return artSlot()}
+ ISL.classList.add('incoming');setTimeout(()=>{ISL.classList.remove('incoming');islBump()},440);return artSlot()}
 /* came back from a player some other way: the cover flies up into the island */
 function flyArt(){if(!artURL||(st!=='home'&&st!=='lock'))return;const W=os.clientWidth,H=os.clientHeight,S=Math.min(260,W*.6),q=artSlot(),
  im=document.createElement('img');im.className='fly';im.src=artURL;im.style.width=im.style.height=S+'px';os.appendChild(im);ISL.classList.add('incoming');
