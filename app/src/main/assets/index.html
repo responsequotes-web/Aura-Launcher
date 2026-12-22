@@ -136,7 +136,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #curt .cr{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#ff5e62,#ffd36e,#7dffb0,#6ec8ff,#b06eff,#ff5e62,#ffd36e);opacity:.85}
 #bub{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;z-index:46;pointer-events:none;opacity:0;transition:opacity .15s;will-change:transform;
  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85),rgba(255,255,255,.18) 26%,rgba(255,255,255,0) 52%),radial-gradient(circle at 50% 50%,rgba(255,255,255,.05) 52%,rgba(150,200,255,.28) 80%,rgba(255,255,255,.6) 99%);
- box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,170,255,.3),0 8px 18px rgba(0,0,0,.28);-webkit-backdrop-filter:saturate(1.7) brightness(1.08);backdrop-filter:saturate(1.7) brightness(1.08)}
+ box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,170,255,.3),0 8px 18px rgba(0,0,0,.28);-webkit-backdrop-filter:saturate(1.7) brightness(1.08);backdrop-filter:saturate(1.7) brightness(1.08);-webkit-backdrop-filter:url(#fB) saturate(1.5) brightness(1.06);backdrop-filter:url(#fB) saturate(1.5) brightness(1.06)}
+#cbd{position:absolute;left:0;top:0;width:100%;height:44px;z-index:45;pointer-events:none;opacity:0;will-change:transform;-webkit-backdrop-filter:url(#fS) saturate(1.25);backdrop-filter:url(#fS) saturate(1.25)}
+#os.peek #cbd{opacity:1}
 #os.peek #bub{opacity:1}
 /* ---------- depth wallpaper layers ---------- */
 #dl{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0;transition:opacity .2s}
@@ -267,7 +269,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <div id="sb"><span id="sbt"></span><span id="sbc">AURA</span><span class="bt"></span></div>
   <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="dh"></div><div id="grid"></div><div id="dock"></div></div>
   <div id="drawer"><div class="in"><input id="q" type="search" placeholder="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="dscroll"><div id="dg"></div></div></div></div>
-  <div id="curt"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div><i class="ce"></i><i class="cr"></i></div><i id="bub"></i>
+  <div id="curt"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div><i class="ce"></i><i class="cr"></i></div><i id="cbd"></i><i id="bub"></i>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="fB" x="0" y="0" width="60" height="60" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage id="mB" x="0" y="0" width="60" height="60" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="fS" x="0" y="0" width="400" height="44" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage id="mS" x="0" y="0" width="400" height="44" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="64" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
   <div id="dim"></div><div id="dragl"></div><div id="pmenu"></div>
   <div id="qm"><button data-k="wp"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>Wallpaper</button><button data-k="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 2.6"/><circle cx="12" cy="12" r="3.2"/></svg>Settings</button></div>
   <div id="dlg"><div id="dc"></div></div>
@@ -328,7 +331,7 @@ baseGlass();
 function tileGlass(r,S,reg,k,cx,cy){
  const s=r.width,q=Math.min(devicePixelRatio||1,1.25),p=Math.max(8,Math.round(s*q)),cv=document.createElement('canvas');cv.width=cv.height=p;
  const ctx=cv.getContext('2d'),im=ctx.createImageData(p,p),lum=lumAt(S,reg,r,k,cx,cy);
- glassPix(im.data,p,p,q,r,s*.3,S,reg,k,cx,cy,{bez:()=>Math.min(15,s*.26),rs:.6,zs:1.2,scr:Math.min(.36,Math.max(.1,(lum-40)/320)),dk:.16,sh:.15});
+ glassPix(im.data,p,p,q,r,s*.3,S,reg,k,cx,cy,{bez:()=>Math.min(GP.tbm,s*GP.tb),rs:GP.tr,zs:GP.tz,scr:Math.min(.36,Math.max(.1,(lum-40)/320)),dk:.16,sh:.15});
  ctx.putImageData(im,0,0);return cv.toDataURL('image/jpeg',.9)}
 let giT=0;
 function glassIcons(){if(!GS||giT)return;giT=requestAnimationFrame(()=>{giT=0;
@@ -490,8 +493,8 @@ const setH=()=>os.style.setProperty('--H',innerHeight+'px');setH();addEventListe
 try{navigator.getBattery().then(b=>{const u=()=>$$('.bt').forEach(e=>e.textContent=Math.round(b.level*100)+'%');u();b.onlevelchange=u})}catch(e){}
 
 /* ---------- liquid glass: rendered once to small canvases (refraction + dispersion + rim light), so it costs nothing per frame ---------- */
-let gs={b:2,r:34,d:40};try{Object.assign(gs,JSON.parse(localStorage.getItem('aura-glass2')||'{}'))}catch(e){}
-const saveGlass=()=>{try{localStorage.setItem('aura-glass2',JSON.stringify(gs))}catch(e){}};
+let gs={b:2,r:34,d:26};try{Object.assign(gs,JSON.parse(localStorage.getItem('aura-glass3')||'{}'))}catch(e){}
+const saveGlass=()=>{try{localStorage.setItem('aura-glass3',JSON.stringify(gs))}catch(e){}};
 const GL=[['#wdg',1.06],['#dock',1.06],['#scl',1],['#scr',1]];
 const hex=h=>{h=h.slice(1);if(h.length<6)h=[...h].map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
 function paintWall(c,i){const w=c.width,h=c.height,x=c.getContext('2d'),str=WP[i];
@@ -513,12 +516,13 @@ function samp(S,u,v,c){let x=u*S.w-.5,y=v*S.h-.5;x=x<0?0:x>S.w-1?S.w-1:x;y=y<0?0
    channels are pulled apart (rainbow fringes), and a crisp light rim is drawn on the edge. */
 function lumAt(S,reg,r,k,cx,cy){let L=0;for(let i=0;i<5;i++)for(let j=0;j<3;j++){const X=r.left+(i+.5)/5*r.width,Y=r.top+(j+.5)/3*r.height,u=(cx+(X-cx)/k-reg.x)/reg.w,v=(cy+(Y-cy)/k-reg.y)/reg.h;L+=.3*samp(S,u,v,0)+.59*samp(S,u,v,1)+.11*samp(S,u,v,2)}return L/15}
 /* paints one glass surface into a w*h pixel buffer; (left,top) = its position in the screen, R = corner radius (css px) */
+const GP={prof:1,lb:38,lr:1,lz:1,tb:.32,tbm:19,tr:.95,tz:1.2,ps:.7};
 function glassPix(o,pw,ph,q,r,R,S,reg,k,cx,cy,o2){
  const sh0=o2.sh||0,W=pw/q,H=ph/q,hw=W/2,hh=H/2,Rw=o2.bez(hw,hh),str=gs.r*o2.rs,dsp=gs.d/100*.5,z=1-.0045*gs.r*o2.zs,ecx=r.left+hw,ecy=r.top+hh,scr=o2.scr,dk=o2.dk,C=[0,0,0];
  for(let j=0;j<ph;j++){const py=(j+.5)/q-hh;for(let i=0;i<pw;i++){const px=(i+.5)/q-hw,qx=Math.abs(px)-(hw-R),qy=Math.abs(py)-(hh-R);let nx,ny,sd;
   if(qx>0&&qy>0){const l=Math.hypot(qx,qy)||1;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py);sd=l-R}
   else if(qx>qy){nx=Math.sign(px);ny=0;sd=qx-R}else{nx=0;ny=Math.sign(py);sd=qy-R}
-  const dep=-sd,t=dep<=0?0:dep>=Rw?1:dep/Rw,f=(1-t)*(1-t),off=str*f,X0=ecx+px,Y0=ecy+py;
+  const dep=-sd,t=dep<=0?0:dep>=Rw?1:dep/Rw,f=GP.prof?(t<=0?1:Math.min(1,GP.ps*Math.pow(1-t,3)/Math.pow(1-Math.pow(1-t,4),.75))):(1-t)*(1-t),off=str*f,X0=ecx+px,Y0=ecy+py;
   for(let c=0;c<3;c++){const m=1+(c-1)*dsp*1.6,zz=z*(1+(c-1)*dsp*.12);let X=X0-nx*off*m,Y=Y0-ny*off*m;X=ecx+(X-ecx)*zz;Y=ecy+(Y-ecy)*zz;
    C[c]=samp(S,(cx+(X-cx)/k-reg.x)/reg.w,(cy+(Y-cy)/k-reg.y)/reg.h,c)}
   const uu=(px/hw+py/hh)*.5,sheen=uu<0?sh0*Math.pow(-uu,1.3):sh0*.3*uu*uu,lu=.3*C[0]+.59*C[1]+.11*C[2],dot=nx*-.55+ny*-.83,lit=dot>0?dot:0,back=dot<0?-dot:0,
@@ -530,7 +534,7 @@ function lens(el,S,reg,k,cx,cy){
  const q=Math.min(devicePixelRatio||1,1.25),pw=Math.round(W*q),ph=Math.round(H*q);cv.width=pw;cv.height=ph;
  const cs=getComputedStyle(el).borderTopLeftRadius;let R=parseFloat(cs)||0;if(cs.includes('%'))R=R/100*Math.min(W,H);R=Math.min(R,W/2,H/2);
  const lum=lumAt(S,reg,r,k,cx,cy),ctx=cv.getContext('2d'),im=ctx.createImageData(pw,ph);
- glassPix(im.data,pw,ph,q,r,R,S,reg,k,cx,cy,{bez:(a,b)=>Math.min(34,Math.min(a,b)*.95),rs:.85,zs:1,scr:Math.min(.42,Math.max(0,(lum-105)/300)),dk:.12,sh:.07});
+ glassPix(im.data,pw,ph,q,r,R,S,reg,k,cx,cy,{bez:(a,b)=>Math.min(GP.lb,Math.min(a,b)*.95),rs:GP.lr,zs:GP.lz,scr:Math.min(.42,Math.max(0,(lum-105)/300)),dk:.12,sh:.07});
  ctx.putImageData(im,0,0)}
 function glassPrev(){const pg=$('.pg');if(!pg)return;const pv=pg.parentNode.getBoundingClientRect(),w=Math.round(pv.width),h=Math.round(pv.height);if(w<8)return;
  const big=document.createElement('canvas');big.width=w;big.height=h;const x=big.getContext('2d');const cols=[['#ff5e62',14],['#fff',6],['#27e0c4',14],['#16161c',6]];
@@ -828,8 +832,18 @@ os.addEventListener('pointerdown',e=>{
  if(st==='home'&&!cur&&!dlgOn){
   if(dn&&dn._a[0]!=='Add app'&&(!dn.closest('#drawer')||drawerOn))lpt=setTimeout(()=>{lp=true;buzz();startPick(dn,e)},420);
   else if(!dn&&!drawerOn&&e.clientY>70&&!e.target.closest('#wdg,#bar,#key,#dlg,#drawer'))lpt=setTimeout(()=>{lp=true;buzz();showQM()},520)}});
-function peekPaint(){peekRaf=0;const H=os.clientHeight,y=Math.max(0,Math.min(H,peekY));$('#curt').style.transform=`translate3d(0,${y-H}px,0)`;$('#bub').style.transform=`translate3d(${peekX-30}px,${y-30}px,0)`}
-function peekStart(){peek=true;clearTimeout(lpt);const c=$('#curt');$('#cdw').style.background=$('#wall').style.background;$('#cdl').style.backgroundImage=os.classList.contains('depth')?$('#dl').style.backgroundImage:'none';
+function bendMaps(){try{
+ const sq=t=>t<=0?1:Math.min(1,.7*Math.pow(1-t,3)/Math.pow(1-Math.pow(1-t,4),.75));
+ let c=document.createElement('canvas');c.width=c.height=60;let x=c.getContext('2d'),im=x.createImageData(60,60),d=im.data;
+ for(let j=0;j<60;j++)for(let i=0;i<60;i++){const px=i+.5-30,py=j+.5-30,l=Math.hypot(px,py)||1,dep=30-l,t=dep<=0?0:Math.min(1,dep/21),off=dep<=0?0:sq(t)*17,n=(j*60+i)*4,nx=px/l,ny=py/l,
+  dx=dep<=0?0:-nx*off-px*.1,dy=dep<=0?0:-ny*off-py*.1;d[n]=Math.max(0,Math.min(255,128+dx/60*255));d[n+1]=Math.max(0,Math.min(255,128+dy/60*255));d[n+2]=128;d[n+3]=255}
+ x.putImageData(im,0,0);$('#mB').setAttribute('href',c.toDataURL());
+ c=document.createElement('canvas');c.width=4;c.height=44;x=c.getContext('2d');im=x.createImageData(4,44);d=im.data;
+ for(let j=0;j<44;j++){const off=sq(Math.min(1,j/40))*12;for(let i=0;i<4;i++){const n=(j*4+i)*4;d[n]=128;d[n+1]=Math.max(0,Math.min(255,128+off/64*255));d[n+2]=128;d[n+3]=255}}
+ x.putImageData(im,0,0);$('#mS').setAttribute('href',c.toDataURL())}catch(e){}}
+bendMaps();
+function peekPaint(){peekRaf=0;const H=os.clientHeight,y=Math.max(0,Math.min(H,peekY));$('#cbd').style.transform=`translate3d(0,${y}px,0)`;$('#curt').style.transform=`translate3d(0,${y-H}px,0)`;$('#bub').style.transform=`translate3d(${peekX-30}px,${y-30}px,0)`}
+function peekStart(){peek=true;const W=os.clientWidth;$('#fS').setAttribute('width',W);$('#mS').setAttribute('width',W);$('#cbd').style.width=W+'px';clearTimeout(lpt);const c=$('#curt');$('#cdw').style.background=$('#wall').style.background;$('#cdl').style.backgroundImage=os.classList.contains('depth')?$('#dl').style.backgroundImage:'none';
  $('#ctm').textContent=$('#time').textContent;$('#cdt').textContent=$('#date').textContent;c.style.transition='none';c.style.display='block';os.classList.add('peek')}
 function peekEnd(go){peek=false;cancelAnimationFrame(peekRaf);peekRaf=0;const c=$('#curt');os.classList.remove('peek');
  c.style.transition='transform .3s cubic-bezier(.2,.85,.25,1)';
