@@ -16,6 +16,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #os{position:fixed;inset:0;overflow:hidden;background:var(--bg);--dur:.42s}
 #rip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;display:none}
 #wash{position:absolute;inset:0;z-index:47;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(circle at var(--wx,50%) var(--wy,85%),#fff 0,rgba(255,255,255,.94) 28%,rgba(236,241,255,.8) 100%)}
+#wallb{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;border-radius:inherit;pointer-events:none}
 #wall{position:absolute;inset:0;opacity:.92;border-radius:80px;transform:translate(var(--ox,0px),calc(-14% + var(--oy,0px))) scale(.27);transition:opacity .6s,transform .8s var(--ease)}
 [data-s=lock] #wall{opacity:1;border-radius:0;transform:scale(calc(1 + var(--p,0)*.08))}
 [data-s=home] #wall{opacity:1;border-radius:0;transform:scale(1.06);transition:opacity .6s,transform .5s var(--ease)}
@@ -86,7 +87,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 /* ---------- home ---------- */
 #home{position:absolute;inset:0;padding:calc(var(--st) + 44px) 20px calc(var(--sb) + 20px);display:flex;flex-direction:column;align-items:center;opacity:1;pointer-events:none;visibility:hidden;transition:visibility 0s .75s,opacity .45s,filter .45s var(--ease);contain:layout paint}
 [data-s=home] #home{pointer-events:auto;visibility:visible;transition:visibility 0s,opacity .55s,transform 1.1s var(--sp);will-change:transform,opacity}
-#os.inapp #home{opacity:.35;pointer-events:none;transition:opacity .4s .12s}
+#os.inapp #home{pointer-events:none}
 #os.uncover #home{transition:opacity .3s,visibility 0s}
 #wdg{width:100%;max-width:640px;padding:18px 24px;border-radius:30px;background:var(--glass);display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
 #wdg b{font:800 clamp(44px,10vmin,76px)/1 "Didot","Bodoni 72",Georgia,serif}
@@ -117,7 +118,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #dock .app{font-size:0;gap:0;padding:10px 0;flex:0 0 auto;width:calc(var(--is) + 10px)}
 
 /* ---------- app drawer ---------- */
-#drawer{position:absolute;inset:0;z-index:10;background:rgba(12,12,18,.985);padding:calc(var(--st) + 22px) 20px 0;display:flex;flex-direction:column;align-items:center;transform:translateY(100%);visibility:hidden;pointer-events:none;transition:transform .6s var(--ease),visibility 0s .6s}
+#drawer{position:absolute;inset:0;z-index:10;background:rgb(12,12,18);padding:calc(var(--st) + 22px) 20px 0;display:flex;flex-direction:column;align-items:center;transform:translateY(100%);visibility:hidden;pointer-events:none;transition:transform .6s var(--ease),visibility 0s .6s}
 #drawer.on{transform:none;visibility:visible;pointer-events:auto;transition:transform .6s var(--ease),visibility 0s}
 #drawer .in{width:100%;max-width:640px;flex:1;display:flex;flex-direction:column;min-height:0}
 #q{width:100%;height:46px;border-radius:23px;border:0;background:rgba(255,255,255,.12);color:#fff;padding:0 20px;font:16px system-ui;outline:none;margin-bottom:10px;touch-action:auto}
@@ -602,7 +603,7 @@ function glassPrev(){const pg=$('.pg');if(!pg)return;const pv=pg.parentNode.getB
  const dv=Math.max(1,gs.b*.5),sw=Math.max(8,Math.round(w/dv)),sh=Math.max(8,Math.round(h/dv)),sm=document.createElement('canvas');sm.width=sw;sm.height=sh;
  const sx=sm.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(big,0,0,sw,sh);
  lens(pg,{w:sw,h:sh,d:sx.getImageData(0,0,sw,sh).data},{x:pv.left,y:pv.top,w:pv.width,h:pv.height},1,0,0)}
-function glassAll(){clearTimeout(gT);gT=setTimeout(()=>requestAnimationFrame(()=>{
+function glassAll(){clearTimeout(gT);gT=setTimeout(()=>requestAnimationFrame(()=>{bakeWB();
  const W=os.clientWidth,H=os.clientHeight,dv=Math.max(1,gs.b*.6),sw=Math.max(16,Math.round(W/dv)),sh=Math.max(16,Math.round(H/W*sw)),S=srcFrom(sw,sh,c=>paintWall(c,wi));
  GL.forEach(a=>{const e=$(a[0]);e&&lens(e,S,{x:0,y:0,w:W,h:H},a[1],W/2,H/2)});glassPrev();GS=S;S.n=++gsN;glassIcons();schedClock()}),50)}
 /* lock-screen clock: letters are rendered once per minute into a canvas (wallpaper refracted through the glyphs + rim light + soft shadow). Nothing runs per frame. AOD keeps the plain text. */
@@ -748,7 +749,7 @@ function cardOf(w){const W=os.clientWidth,H=os.clientHeight,c=getComputedStyle(w
 function morph(w,f,t,o){
  const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wc=w._wc,wg=w._wg,gs=w._gs,open=o.mode==='open';
  wg.style.display='';
- const small=f.width<=t.width?f:t,other=small===f?t:f,N=64,qs=[],fn=springFn(open?.8:.76,1,o.v||0);
+ const small=f.width<=t.width?f:t,other=small===f?t:f,N=48,qs=[],fn=springFn(open?.8:.76,1,o.v||0);
  for(let i=0;i<=N;i++){
   const u=i/N,e=fn(u),ee=Math.max(-.12,e>1&&!open?1+(e-1)*.35:e);
   const k=Math.max(0,small===f?ee:1-ee);
@@ -764,20 +765,40 @@ function morph(w,f,t,o){
  const sc=q=>Math.max(.001,q.width/W,q.height/H),r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
  return[
   fc.animate(kf(q=>({transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sc(q).toFixed(4)})`})),op),
-  fc.animate(kf(q=>{const s=sc(q);return{clipPath:`inset(0px ${r2(Math.max(0,W-q.width/s))}px ${r2(Math.max(0,H-q.height/s))}px 0px round ${r2(Math.max(0,q.rad/s))}px)`}}),op),
+  lite?fc.animate(open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:o.dur,easing:'ease-out',fill:'both'}):fc.animate(kf(q=>{const s=sc(q);return{clipPath:`inset(0px ${r2(Math.max(0,W-q.width/s))}px ${r2(Math.max(0,H-q.height/s))}px 0px round ${r2(Math.max(0,q.rad/s))}px)`}}),op),
   wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
   wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3))]}
 /* home behind an app (OriginOS): pushed back + soft, then sharpens. Blur is dropped if the phone can't hold the frame rate */
-let slow=0,depthA=[];
-function fpsCheck(){let n=0,t0=0;const f=t=>{if(!t0)t0=t;else n++;if(t-t0<360)requestAnimationFrame(f);else if(n*1000/(t-t0)<45)slow++;else if(slow===1)slow=0};requestAnimationFrame(f)}
-function depthFx(open){depthA.forEach(a=>a.cancel());depthA=[];if(st!=='home'||!os.animate)return;
- const flat=!os.classList.contains('depth'),k=(z,o,b)=>Object.assign({transform:`scale(${z})`},o===null?{}:{opacity:o},slow<2?{filter:`blur(${b}px)`}:{}),
- run=(el,far,near,d)=>depthA.push($(el).animate(open?[near,far]:[far,near],{duration:d,easing:open?'cubic-bezier(.3,.6,.3,1)':'cubic-bezier(.22,.7,.25,1)'}));
- run('#home',k(flat?1.1:1,.45,9),k(1,1,0),open?420:520);
- run('#wall',k(flat?1.17:1.06,null,13),k(1.06,null,0),open?420:520);
- fpsCheck()}
-function veil(on){['#home','#wall'].forEach(x=>$(x).style.filter=on&&slow<2?'blur(9px)':'')}
+let lite=0,jank=0,depthA=[],gA=null,wb=null;try{lite=+localStorage.getItem('aura-lite')||0}catch(e){}
+/* The wallpaper softens by cross-fading to a tiny pre-blurred copy (opacity only). No filter is ever animated: a live blur of a
+   full screen is what made the old version stutter. Once the card covers the screen the layers under it are switched off. */
+function bakeWB(){try{if(!wb){wb=document.createElement('canvas');wb.id='wallb';$('#wall').appendChild(wb)}
+ const W=os.clientWidth||innerWidth,H=os.clientHeight||innerHeight,cw=96,ch=Math.max(48,Math.round(cw*H/W)),t=document.createElement('canvas');t.width=cw;t.height=ch;paintWall(t,wi);
+ wb.width=cw;wb.height=ch;const x=wb.getContext('2d');x.filter='blur(1.6px)';x.drawImage(t,0,0)}catch(e){}}
+const baseOff=on=>{$('#home').style.visibility=on?'hidden':'';$('#wall').style.visibility=on?'hidden':''};
+const E1='cubic-bezier(.3,.6,.3,1)',E2='cubic-bezier(.22,.7,.25,1)';
+const dz=()=>{const flat=!os.classList.contains('depth');return{h:flat?1.08:1.045,w:flat?1.13:1.1}};
+const csOf=(el,keys)=>{const c=getComputedStyle(el),o={};keys.forEach(k=>o[k]=c[k]);return o};
+function depthClear(){depthA.forEach(a=>a.cancel());depthA=[];gA=null;baseOff(0)}
+/* rec=1: home pushed back + faded, wallpaper softened.  rec=0: everything returns.  Always starts from where the layers are right now. */
+function depthTo(rec,d,e){if(!os.animate)return;
+ const z=dz(),hm=$('#home'),wl=$('#wall'),use=wb&&!lite,
+  f=[csOf(hm,['transform','opacity']),lite?null:csOf(wl,['transform']),use?csOf(wb,['opacity']):null];
+ depthA.forEach(a=>a.cancel());depthA=[];gA=null;baseOff(0);
+ const t=rec?[{transform:`scale(${z.h})`,opacity:0},{transform:`scale(${z.w})`},{opacity:.85}]:[{transform:'scale(1)',opacity:1},{transform:'scale(1.06)'},{opacity:0}];
+ [[hm,0],[wl,1],[wb,2]].forEach(([el,i])=>{if(!el||!f[i])return;depthA.push(el.animate([f[i],t[i]],{duration:d,easing:e,fill:rec?'forwards':'none'}))})}
+function depthFx(open){if(st!=='home'){depthClear();return}depthTo(open?1:0,open?300:460,open?E1:E2)}
+/* finger drags the card up: the home screen comes back in step with it (paused animations scrubbed by currentTime) */
+function gDepthStart(){if(!os.animate)return;const z=dz(),hm=$('#home'),wl=$('#wall'),use=wb&&!lite;depthA.forEach(a=>a.cancel());depthA=[];baseOff(0);
+ const mk=(el,x,y)=>{const a=el.animate([x,y],{duration:1000,easing:'linear',fill:'both'});a.pause();a.currentTime=0;depthA.push(a);return a};
+ gA=[mk(hm,{transform:`scale(${z.h})`,opacity:0},{transform:'scale(1)',opacity:1})];if(!lite)gA.push(mk(wl,{transform:`scale(${z.w})`},{transform:'scale(1.06)'}));if(use)gA.push(mk(wb,{opacity:.85},{opacity:0}))}
+const gDepth=p=>{if(gA)gA.forEach(a=>a.currentTime=Math.min(1,Math.max(0,p))*1000)};
+/* adaptive quality: if the first animations run slower than ~37fps the launcher switches itself to the light version and remembers it */
+function probe(dur){if(lite||!window.requestAnimationFrame)return;let last=0,n=0,sum=0,bad=0,t0=0;
+ const f=t=>{if(!t0)t0=t;if(last){const d=t-last;if(d>400)return;n++;sum+=d;if(d>45)bad++}last=t;
+  if(t-t0<dur)requestAnimationFrame(f);else if(n>6){if(sum/n>27||bad>=3){if(++jank>=2){lite=1;try{localStorage.setItem('aura-lite','1')}catch(e){}depthClear()}}else if(jank&&sum/n<20)jank--}};
+ requestAnimationFrame(f)}
 /* music app: the whole window is pulled up into the island (transform + opacity only) */
 function suck(w,from,dur){const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wg=w._wg,gs=w._gs,g0=Math.min(1.7,Math.min(W,H)/gs),s0=Math.max(.05,from.width/W),x0=from.left+from.width/2,y0=from.top+from.height/2,y1=ISL.offsetTop+17,E=bez(.45,0,.18,1),K=[],G=[];
  fc.style.clipPath='inset(0px round 72px)';wg.style.display='';
@@ -849,7 +870,7 @@ function openApp(a,el){
   if(set_){w.querySelector('.ac').classList.add('scr');auraPanel(w,kind)}
  }
  w.style.color=cal?'#111':'#fff';
- const face=document.createElement('div');face.className='wi';face.style.background=cal?'#f4f4f6':`linear-gradient(150deg,${ca},${cb})`;
+ const face=document.createElement('div');face.className='wi';face.style.background=cal?'#f4f4f6':`radial-gradient(120% 80% at 50% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 62%),linear-gradient(150deg,${ca},${cb})`;
  const inner=document.createElement('div');inner.className='wc';
  while(w.firstChild)inner.appendChild(w.firstChild);face.appendChild(inner);
  const wg=document.createElement('div');wg.className='wg';wg.style.width=wg.style.height=r.width+'px';
@@ -858,21 +879,26 @@ function openApp(a,el){
  setTimeout(()=>{if(!w._c)w.classList.add('live')},380);
  os.appendChild(w);
  w._hide.forEach(hideI);
- w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:540,mode:'open',nat});
+ const OD=470;w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
+ probe(OD+120);
+ /* the real app starts a little before the card is full, so Android has its window ready as the card lands */
+ if(nat)w._lt=setTimeout(()=>{if(w._c)return;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()},OD*.74);
  w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];
   if(nat){/* card is now full screen: icon stays centred like a splash, THEN the real app launches */
    const W=os.clientWidth,H=os.clientHeight;wg.style.transform=`translate3d(${W/2-w._gs/2}px,${H/2-w._gs/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/w._gs)})`;wg.style.opacity=1;wg.style.display='';
-   setTimeout(()=>{if(w._c)return;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()},90)}
-  else wg.style.display='none';if(w._mount)w._mount()}).catch(()=>{});
+   /* while the app starts the glyph breathes, so the wait never looks frozen */
+   try{gi.animate([{transform:'scale(1)'},{transform:'scale(1.08)'}],{duration:900,direction:'alternate',iterations:Infinity,easing:'ease-in-out'})}catch(e){}}
+  else wg.style.display='none';if(w._mount)w._mount();
+  if(cur===w&&!w._fq)baseOff(1)}).catch(()=>{});
  w._close=(fast,v)=>{if(w._c)return;w._c=1;w.classList.add('closing');w.classList.remove('open','live');
-  veil(0);
-  if(cur===w){cur=null;os.classList.remove('inapp');if(!fast){depthFx(false);os.classList.add('uncover');setTimeout(()=>os.classList.remove('uncover'),900)}}
+  clearTimeout(w._lt);
+  if(cur===w){cur=null;os.classList.remove('inapp');if(!fast){depthFx(false);os.classList.add('uncover');setTimeout(()=>os.classList.remove('uncover'),900)}else depthClear()}
   const done=()=>{w.remove();relW(w)};
   if(fast){w._anim.forEach(x=>x.cancel());done();return}
   const from=w._fq||cardOf(w);
   w._anim.forEach(x=>x.cancel());clearCard(w);if(nat)wg.style.transform=wg.style.opacity='';
   if(nat&&islandTake(a[5])){relW(w);w._anim=suck(w,from,520)}
-  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=560;
+  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=490;probe(dur+120);
    /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
    w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)})}
   w._anim[0].finished.then(done).catch(()=>{})};
@@ -882,16 +908,17 @@ function closeApp(v){if(cur){buzz();cur._close(0,v)}}
 /* interactive close: the app card shrinks and rises under the finger */
 let fRAF=0;
 function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientWidth,H=os.clientHeight,p=Math.min(1,-dy/(H*.5)),s=1-.42*p,wd=W*s,hh=H*s,L=(W-wd)/2+dx*.7,T=(H-hh)/2+dy*.62,rad=46*Math.min(1,p*3);
- if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none';veil(1)}
- w._fq={left:L,top:T,width:wd,height:hh,rad};
- if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;if(cur===w&&w._fq&&!w._c)setCard(w,w._fq)})}
-function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);veil(0);
- w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:620,mode:'open',nog:1});
- w._anim[0].finished.then(()=>{if(w._c||w._fq)return;w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none'}).catch(()=>{})}
+ if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none';gDepthStart()}
+ w._fq={left:L,top:T,width:wd,height:hh,rad};w._fp=p;
+ if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;if(cur===w&&w._fq&&!w._c){setCard(w,w._fq);gDepth(w._fp)}})}
+function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);depthTo(1,420,E1);
+ w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:560,mode:'open',nog:1});
+ w._anim[0].finished.then(()=>{if(w._c||w._fq)return;w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none';if(cur===w)baseOff(1)}).catch(()=>{})}
 
 /* ---------- drawer + dialogs ---------- */
-function openDrawer(){if(drawerOn)return;buzz();drawerOn=true;$('#q').value='';filter();$('#dscroll').scrollTop=0;const d=$('#drawer');d.style.opacity=d.style.transform=d.style.transition='';d.classList.add('on');os.classList.add('drawer')}
-function closeDrawer(fast){if(!drawerOn)return;drawerOn=false;$('#q').blur();os.classList.remove('drawer');const d=$('#drawer');if(fast==='fade'){d.style.transition='opacity .26s,visibility 0s .26s';d.style.setProperty('transform','none','important');d.style.opacity='0';d.classList.remove('on');setTimeout(()=>{if(drawerOn)return;d.style.transition='none';d.style.opacity='';d.style.removeProperty('transform');d.offsetWidth;d.style.transition=''},330)}else if(fast){d.style.transition='none';d.classList.remove('on');d.offsetWidth;d.style.transition=''}else d.classList.remove('on')}
+function openDrawer(){if(drawerOn)return;buzz();drawerOn=true;$('#q').value='';filter();$('#dscroll').scrollTop=0;const d=$('#drawer');d.style.opacity=d.style.transform=d.style.transition='';d.classList.add('on');os.classList.add('drawer');clearTimeout(dBT);dBT=setTimeout(()=>{if(drawerOn&&!cur)baseOff(1)},680)}
+let dBT=0;
+function closeDrawer(fast){if(!drawerOn)return;drawerOn=false;clearTimeout(dBT);if(!cur||cur._c)baseOff(0);$('#q').blur();os.classList.remove('drawer');const d=$('#drawer');if(fast==='fade'){d.style.transition='opacity .26s,visibility 0s .26s';d.style.setProperty('transform','none','important');d.style.opacity='0';d.classList.remove('on');setTimeout(()=>{if(drawerOn)return;d.style.transition='none';d.style.opacity='';d.style.removeProperty('transform');d.offsetWidth;d.style.transition=''},330)}else if(fast){d.style.transition='none';d.classList.remove('on');d.offsetWidth;d.style.transition=''}else d.classList.remove('on')}
 function dlg(html){$('#dc').innerHTML=html;$('#dlg').classList.add('on');dlgOn=true}
 function closeDlg(){$('#dlg').classList.remove('on');dlgOn=false}
 $('#dlg').onclick=e=>{if(e.target===$('#dlg'))closeDlg()};

@@ -237,8 +237,10 @@ public class MainActivity extends Activity {
                 Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
                 if (i == null) return false;
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                startActivity(i);
-                overridePendingTransition(0, 0);   // the launcher's own zoom animation covers the switch
+                // no system open animation at all: the launcher's own card is the transition, a second one on top looked like a glitch
+                Bundle anim = android.app.ActivityOptions.makeCustomAnimation(MainActivity.this, 0, 0).toBundle();
+                startActivity(i, anim);
+                overridePendingTransition(0, 0);
                 return true;
             } catch (Exception e) { return false; }
         }
