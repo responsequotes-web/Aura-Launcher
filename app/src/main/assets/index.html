@@ -126,20 +126,27 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #drawer .app{touch-action:pan-y}
 
 /* ---------- top swipe: the lock screen comes down with the finger ---------- */
-#curt{position:absolute;inset:0;z-index:44;display:none;pointer-events:none;overflow:hidden;border-radius:0 0 46px 46px;transform:translate3d(0,-100%,0);will-change:transform;color:#fff}
+#curt{position:absolute;inset:0;z-index:44;display:none;pointer-events:none;overflow:hidden;color:#fff;background:rgba(255,255,255,.035)}
+#cin{position:absolute;inset:0}
 #cdw{position:absolute;inset:0}
 #curt .cc{position:absolute;left:0;right:0;top:11%;padding-top:var(--st);text-align:center}
 #ctm{font:800 clamp(72px,22vmin,190px)/1 "Didot","Bodoni 72","Playfair Display",Georgia,serif;letter-spacing:-.02em;color:rgba(255,255,255,.92);text-shadow:0 2px 26px rgba(0,0,0,.22)}
 #cdt{margin-top:8px;font-size:clamp(14px,2.6vmin,22px);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
 #cdl{position:absolute;inset:0;background:center/cover no-repeat}
-#curt .ce{position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -2px 0 rgba(255,255,255,.95),inset 0 -5px 0 rgba(255,96,110,.6),inset 0 -8px 0 rgba(96,190,255,.5),inset 0 -30px 34px -18px rgba(255,255,255,.55)}
-#curt .cr{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#ff5e62,#ffd36e,#7dffb0,#6ec8ff,#b06eff,#ff5e62,#ffd36e);opacity:.85}
-#bub{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:50%;z-index:46;pointer-events:none;opacity:0;transition:opacity .15s;will-change:transform;
- background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85),rgba(255,255,255,.18) 26%,rgba(255,255,255,0) 52%),radial-gradient(circle at 50% 50%,rgba(255,255,255,.05) 52%,rgba(150,200,255,.28) 80%,rgba(255,255,255,.6) 99%);
- box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -4px 8px rgba(120,170,255,.3),0 8px 18px rgba(0,0,0,.28);-webkit-backdrop-filter:saturate(1.7) brightness(1.08);backdrop-filter:saturate(1.7) brightness(1.08);-webkit-backdrop-filter:url(#fB) saturate(1.5) brightness(1.06);backdrop-filter:url(#fB) saturate(1.5) brightness(1.06)}
-#cbd{position:absolute;left:0;top:0;width:100%;height:44px;z-index:45;pointer-events:none;opacity:0;will-change:transform;-webkit-backdrop-filter:url(#fS) saturate(1.25);backdrop-filter:url(#fS) saturate(1.25)}
-#os.peek #cbd{opacity:1}
-#os.peek #bub{opacity:1}
+#lip,#rim,.gbt{position:absolute;left:0;top:0;pointer-events:none;display:none;will-change:transform}
+#lip{z-index:45}
+#rim{z-index:46;overflow:visible;fill:none}
+.gbt{z-index:46;width:60px;height:60px;border-radius:50%;place-items:center;color:#fff;background:rgba(255,255,255,.08);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255,255,.4),inset 0 0 12px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.22);-webkit-backdrop-filter:url(#fB) saturate(1.5);backdrop-filter:url(#fB) saturate(1.5)}
+.gbt svg{width:24px;height:24px;fill:currentColor}
+#os.peek #lip,#os.peek #rim{display:block}
+#os.peek .gbt{display:grid}
+/* swiping up to unlock: the home screen sits still underneath the glass */
+#os.peekup #home{visibility:visible;opacity:1;transform:none;transition:none}
+#os.peekup #wdg,#os.peekup #dock{opacity:1;transform:none;transition:none}
+#os.peekup #home .app{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+#os.peekup #wall{transform:scale(1.06);transition:none}
+#os.peekup #ck,#os.peekup #nt,#os.peekup #orb,#os.peekup .sc,#os.peekup #hint,#os.peekup #dl{opacity:0;transition:none}
 /* ---------- depth wallpaper layers ---------- */
 #dl{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0;transition:opacity .2s}
 #os.depth[data-s=lock] #dl{opacity:1;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s .5s,transform .8s var(--ease)}
@@ -269,8 +276,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <div id="sb"><span id="sbt"></span><span id="sbc">AURA</span><span class="bt"></span></div>
   <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="dh"></div><div id="grid"></div><div id="dock"></div></div>
   <div id="drawer"><div class="in"><input id="q" type="search" placeholder="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="dscroll"><div id="dg"></div></div></div></div>
-  <div id="curt"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div><i class="ce"></i><i class="cr"></i></div><i id="cbd"></i><i id="bub"></i>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="fB" x="0" y="0" width="60" height="60" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage id="mB" x="0" y="0" width="60" height="60" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="fS" x="0" y="0" width="400" height="44" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage id="mS" x="0" y="0" width="400" height="44" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="64" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+  <div id="curt"><div id="cin"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div></div></div><i id="lip"></i><svg id="rim" aria-hidden="true"><path stroke="#fff" stroke-opacity=".16" stroke-width="16"/><path stroke="#ff4d6d" stroke-opacity=".7" stroke-width="2.5" transform="translate(0,1.5)"/><path stroke="#48d8ff" stroke-opacity=".7" stroke-width="2.5" transform="translate(0,-2)"/><path stroke="#fff" stroke-opacity=".9" stroke-width="1.3"/></svg><i class="gbt" id="gbl"></i><i class="gbt" id="gbr"></i>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="fB" x="0" y="0" width="60" height="60" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage id="mB" x="0" y="0" width="60" height="60" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
   <div id="dim"></div><div id="dragl"></div><div id="pmenu"></div>
   <div id="qm"><button data-k="wp"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>Wallpaper</button><button data-k="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 2.6"/><circle cx="12" cy="12" r="3.2"/></svg>Settings</button></div>
   <div id="dlg"><div id="dc"></div></div>
@@ -582,12 +589,12 @@ if(window.ResizeObserver){const ro=new ResizeObserver(glassAll);GL.forEach(a=>ro
 addEventListener('resize',glassAll);
 
 /* ---------- power states ---------- *//* ---------- power states ---------- */
-function set(s){const pv=st;st=s;$('#nt').classList.remove('open');os.dataset.s=s;os.classList.remove('drag');os.style.setProperty('--p',0);reset();if(s==='home'&&pv!=='home')homeIn();const rc=$('#rip');if(rc&&s!=='lock'){rc.style.transition='opacity .22s';rc.style.opacity=0;setTimeout(()=>{if(st!=='lock')rc.style.display='none'},300)}}
+function set(s){const pv=st;st=s;$('#nt').classList.remove('open');os.dataset.s=s;os.classList.remove('drag');os.style.setProperty('--p',0);reset();if(s==='home'&&pv!=='home'&&!noHomeIn)homeIn();const rc=$('#rip');if(rc&&s!=='lock'){rc.style.transition='opacity .22s';rc.style.opacity=0;setTimeout(()=>{if(st!=='lock')rc.style.display='none'},300)}}
 function reset(){clearTimeout(idle);
  if(st==='lock')idle=setTimeout(sleep,15000);
  else if(st==='home')idle=setTimeout(()=>{if(cur&&(cur._web||cur._keep))reset();else sleep()},30000)}
 function killWin(w){w._anim.forEach(x=>x.cancel());w.remove();relW(w)}
-function sleep(){if(inSetup)return;endEdit();$$('.win').forEach(w=>w._c?killWin(w):w._close(true));closeDrawer(true);closeDlg();set('aod')}
+function sleep(){if(inSetup)return;peekHide();endEdit();$$('.win').forEach(w=>w._c?killWin(w):w._close(true));closeDrawer(true);closeDlg();set('aod')}
 function buzz(){try{navigator.vibrate(8)}catch(e){}}
 function wake(){wokeAt=Date.now();buzz();if(NB&&NB.getNotifs){loadNT();renderNT()}try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}set('lock')}
 function unlock(){buzz();set('home')}
@@ -834,36 +841,92 @@ os.addEventListener('pointerdown',e=>{
   else if(!dn&&!drawerOn&&e.clientY>70&&!e.target.closest('#wdg,#bar,#key,#dlg,#drawer'))lpt=setTimeout(()=>{lp=true;buzz();showQM()},520)}});
 function bendMaps(){try{
  const sq=t=>t<=0?1:Math.min(1,.7*Math.pow(1-t,3)/Math.pow(1-Math.pow(1-t,4),.75));
- let c=document.createElement('canvas');c.width=c.height=60;let x=c.getContext('2d'),im=x.createImageData(60,60),d=im.data;
+ const c=document.createElement('canvas');c.width=c.height=60;const x=c.getContext('2d'),im=x.createImageData(60,60),d=im.data;
  for(let j=0;j<60;j++)for(let i=0;i<60;i++){const px=i+.5-30,py=j+.5-30,l=Math.hypot(px,py)||1,dep=30-l,t=dep<=0?0:Math.min(1,dep/21),off=dep<=0?0:sq(t)*17,n=(j*60+i)*4,nx=px/l,ny=py/l,
   dx=dep<=0?0:-nx*off-px*.1,dy=dep<=0?0:-ny*off-py*.1;d[n]=Math.max(0,Math.min(255,128+dx/60*255));d[n+1]=Math.max(0,Math.min(255,128+dy/60*255));d[n+2]=128;d[n+3]=255}
- x.putImageData(im,0,0);$('#mB').setAttribute('href',c.toDataURL());
- c=document.createElement('canvas');c.width=4;c.height=44;x=c.getContext('2d');im=x.createImageData(4,44);d=im.data;
- for(let j=0;j<44;j++){const off=sq(Math.min(1,j/40))*12;for(let i=0;i<4;i++){const n=(j*4+i)*4;d[n]=128;d[n+1]=Math.max(0,Math.min(255,128+off/64*255));d[n+2]=128;d[n+3]=255}}
- x.putImageData(im,0,0);$('#mS').setAttribute('href',c.toDataURL())}catch(e){}}
+ x.putImageData(im,0,0);$('#mB').setAttribute('href',c.toDataURL())}catch(e){}}
 bendMaps();
-function peekPaint(){peekRaf=0;const H=os.clientHeight,y=Math.max(0,Math.min(H,peekY));$('#cbd').style.transform=`translate3d(0,${y}px,0)`;$('#curt').style.transform=`translate3d(0,${y-H}px,0)`;$('#bub').style.transform=`translate3d(${peekX-30}px,${y-30}px,0)`}
-function peekStart(){peek=true;const W=os.clientWidth;$('#fS').setAttribute('width',W);$('#mS').setAttribute('width',W);$('#cbd').style.width=W+'px';clearTimeout(lpt);const c=$('#curt');$('#cdw').style.background=$('#wall').style.background;$('#cdl').style.backgroundImage=os.classList.contains('depth')?$('#dl').style.backgroundImage:'none';
- $('#ctm').textContent=$('#time').textContent;$('#cdt').textContent=$('#date').textContent;c.style.transition='none';c.style.display='block';os.classList.add('peek')}
-function peekEnd(go){peek=false;cancelAnimationFrame(peekRaf);peekRaf=0;const c=$('#curt');os.classList.remove('peek');
- c.style.transition='transform .3s cubic-bezier(.2,.85,.25,1)';
- if(go){c.style.transform='translate3d(0,0,0)';setTimeout(()=>{buzz();set('lock');setTimeout(()=>{c.style.transition='opacity .35s';c.style.opacity=0;setTimeout(()=>{c.style.display='none';c.style.opacity=''},380)},650)},300)}
- else{c.style.transform='translate3d(0,-100%,0)';setTimeout(()=>{if(!peek)c.style.display='none'},320)}}
+/* ---- liquid glass sheet ----
+   Only one thin strip (the lip) refracts live, so it stays smooth. Its bend maps are baked ahead of time:
+   BOWS = how far the edge sags, SPOTS = where the finger is across the screen. */
+const LR=46,BZ=56,AMP=40,SMAX=30,PAD=12,LH=LR+SMAX+BZ+PAD,EB=LH-PAD,BOWS=6,SPOTS=5;
+let LW=0,peekMode='down',peekBusy=false,pY=0,pX=0,bow=0,bowV=0,lastPY=0,lastT0=0,shape='',relTo=null,relDone=null,relV=0,scMid=0,noHomeIn=false;
+const smooth=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)};
+const edgeAt=(x,sag,cx)=>{const k=Math.max(0,LR-Math.min(x,LW-x)),g=(x-cx)/(LW*.42);return EB-sag*(1-Math.exp(-g*g))-(LR-Math.sqrt(Math.max(0,LR*LR-k*k)))};
+function edgePts(sag,cx){const xs=[];for(let a=0;a<=8;a++){const v=LR*(1-Math.cos(a*Math.PI/16));xs.push(v,LW-v)}for(let i=1;i<20;i++){const v=LR+(LW-2*LR)*i/20;xs.push(v)}return xs.sort((p,q)=>p-q).map(x=>[x,edgeAt(x,sag,cx)])}
+const line=(pts,dy)=>pts.map(p=>'L'+p[0].toFixed(1)+' '+(p[1]+dy).toFixed(1)).join('');
+function sheetMaps(){const W=os.clientWidth;if(!W||W===LW)return;LW=W;shape='';
+ const w=Math.ceil(W/2),h=Math.ceil(LH/2),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,SC=AMP*2.4;
+ let html='';
+ for(let ci=0;ci<SPOTS;ci++)for(let si=0;si<BOWS;si++){const sag=si*SMAX/(BOWS-1),cx=W*(.1+.8*ci/(SPOTS-1));
+  for(let i=0;i<w;i++){const px=(i+.5)*W/w,e=edgeAt(px,sag,cx),sl=Math.max(-8,Math.min(8,(edgeAt(Math.min(W,px+1),sag,cx)-edgeAt(Math.max(0,px-1),sag,cx))/2)),ln=Math.hypot(sl,1);
+   for(let j=0;j<h;j++){const py=(j+.5)*LH/h,n=(j*w+i)*4;let dist=(e-py)/ln,nx=-sl/ln,ny=1/ln;
+    let side=1;if(px<dist){dist=px;nx=-1;ny=0;side=0}if(W-px<dist){dist=W-px;nx=1;ny=0;side=0}
+    const t=dist<0?0:Math.max(0,1-dist/BZ),off=Math.pow(t,2.2)*AMP*(side||smooth(0,LH*.7,py));   /* side bend fades in, so there is no seam at the top of the strip */
+    d[n]=Math.round(255*(.5-nx*off/SC));d[n+1]=Math.round(255*(.5-ny*off/SC));d[n+2]=128;d[n+3]=255}}
+  x.putImageData(im,0,0);
+  const ch=(k,m,out)=>`<feDisplacementMap in="SourceGraphic" in2="m" scale="${SC*k}" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix type="matrix" values="${m}" result="${out}"/>`;
+  html+=`<filter id="lp${ci}_${si}" x="0" y="0" width="${W}" height="${LH}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${W}" height="${LH}" preserveAspectRatio="none" result="m"/>`
+   +ch(1.14,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','r')+ch(1,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','g')+ch(.86,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0','b')
+   +`<feBlend mode="screen" in="r" in2="g" result="rg"/><feBlend mode="screen" in="rg" in2="b"/></filter>`}
+ let box=$('#lpf');if(!box){box=document.createElementNS('http://www.w3.org/2000/svg','svg');box.id='lpf';box.setAttribute('width','0');box.setAttribute('height','0');box.style.position='absolute';os.appendChild(box)}
+ box.innerHTML=html;const l=$('#lip');l.style.width=W+'px';l.style.height=LH+'px';const r=$('#rim');r.setAttribute('width',W);r.setAttribute('height',LH)}
+(window.requestIdleCallback||setTimeout)(()=>sheetMaps(),{timeout:1500});
+addEventListener('resize',()=>{if(!peek&&!peekBusy){LW=0;setTimeout(sheetMaps,200)}});
+
+function peekDraw(){const H=os.clientHeight,si=Math.max(0,Math.min(BOWS-1,Math.round(bow/SMAX*(BOWS-1)))),ci=Math.max(0,Math.min(SPOTS-1,Math.round((pX/LW-.1)/.8*(SPOTS-1))));
+ const sag=si*SMAX/(BOWS-1),cx=LW*(.1+.8*ci/(SPOTS-1)),pts=edgePts(sag,cx),key=ci+'_'+si;
+ if(key!==shape){shape=key;const l=$('#lip');l.style.backdropFilter=l.style.webkitBackdropFilter=`url(#lp${key})`;
+  l.style.clipPath=`path("M0 0${line(pts,0)}L${LW} 0Z")`;const d='M0 -3000'+line(pts,0)+'L'+LW+' -3000';$$('#rim path').forEach(p=>p.setAttribute('d',d))}
+ $('#curt').style.clipPath=`path("M0 -60${line(pts,pY-EB)}L${LW} -60Z")`;
+ $('#lip').style.transform=$('#rim').style.transform=`translate3d(0,${pY-EB}px,0)`;
+ const p=Math.max(0,Math.min(1,pY/H));
+ $('#cin').style.opacity=peekMode==='up'?1:smooth(.55,.95,p);
+ $('#cin').style.transform=peekMode==='up'?`translate3d(0,${Math.min(0,pY-H)*.3}px,0)`:'';
+ const off=58+(H-scMid-58)*smooth(.6,1,p),by=Math.min(pY,H)-off-30;
+ ['#gbl','#gbr'].forEach((id,i)=>{const b=$(id);b.style.transform=`translate3d(${$(i?'#scr':'#scl').offsetLeft-4}px,${by}px,0)`})}
+function peekTick(t){peekRaf=0;if(!peek&&!peekBusy)return;const dt=Math.min(.032,Math.max(.001,(t-lastT0)/1000));lastT0=t;
+ if(relTo!==null){relV+=((relTo-pY)*240-relV*30)*dt;pY+=relV*dt}
+ const speed=Math.abs(pY-lastPY)/dt;lastPY=pY;
+ const aim=Math.min(SMAX,(relTo===null?9:0)+speed*.018);bowV+=((aim-bow)*260-bowV*15)*dt;bow+=bowV*dt;   /* jelly wobble */
+ peekDraw();
+ if(relTo!==null&&Math.abs(relTo-pY)<6&&Math.abs(relV)<140){const f=relDone;relTo=relDone=null;peekBusy=false;if(f)f();return}
+ peekRaf=requestAnimationFrame(peekTick)}
+/* finger position -> where the lowest point of the edge sits */
+function peekTo(x,y){pX=x;const H=os.clientHeight;
+ if(peekMode==='down')pY=y+8;else{const d=Math.max(0,sy-y);pY=H+LR*(1-Math.min(1,d/70))-d*1.15}}
+function peekStart(mode,x,y){if(peekBusy)return;sheetMaps();if(!LW)return;peek=true;peekMode=mode;clearTimeout(lpt);scanStop();
+ const c=$('#curt');c.style.transition='none';c.style.opacity='';c.style.display='block';
+ $('#cdw').style.background=$('#wall').style.background;$('#cdl').style.backgroundImage=os.classList.contains('depth')?$('#dl').style.backgroundImage:'none';
+ $('#ctm').textContent=$('#time').textContent;$('#cdt').textContent=$('#date').textContent;
+ const cc=$('#curt .cc'),old=cc.querySelector('canvas');if(old)old.remove();
+ const tg=os.classList.contains('tg'),tv=$('#tcv');$('#ctm').style.color=tg&&tv.width?'transparent':'';
+ if(tg&&tv.width){const cv=document.createElement('canvas');cv.width=tv.width;cv.height=tv.height;cv.style.cssText=tv.style.cssText+';position:absolute;pointer-events:none';cv.getContext('2d').drawImage(tv,0,0);cc.appendChild(cv)}
+ scMid=$('#scl').offsetTop+26;$('#gbl').innerHTML=$('#scl').innerHTML;$('#gbr').innerHTML=$('#scr').innerHTML;
+ os.classList.add('peek');if(mode==='up')os.classList.add('peekup');
+ peekTo(x,y);lastPY=pY;bow=bowV=relV=0;relTo=relDone=null;shape='';lastT0=performance.now();peekDraw();cancelAnimationFrame(peekRaf);peekRaf=requestAnimationFrame(peekTick)}
+function peekHide(){os.classList.remove('peek','peekup');$('#curt').style.display='none';$('#curt').style.opacity='';cancelAnimationFrame(peekRaf);peekRaf=0;peek=peekBusy=false;relTo=relDone=null}
+function peekEnd(go){if(!peek)return;peek=false;peekBusy=true;const H=os.clientHeight,out=-PAD-20,full=H+LR+SMAX+10;
+ relV=peekMode==='down'?Math.max(-1500,Math.min(2500,-vy)):Math.max(-2500,Math.min(600,-vy));
+ if(peekMode==='down'){relTo=go?full:out;relDone=go?()=>{buzz();set('lock');os.classList.remove('peek');$('#cin').style.opacity=1;const c=$('#curt');c.style.clipPath='none';peekBusy=true;
+    setTimeout(()=>{c.style.transition='opacity .35s';c.style.opacity=0;setTimeout(peekHide,370)},520)}:peekHide}
+ else{relTo=go?out:full;relDone=go?()=>{noHomeIn=true;unlock();noHomeIn=false;peekHide()}:peekHide}
+ if(!peekRaf){lastT0=performance.now();peekRaf=requestAnimationFrame(peekTick)}}
 os.addEventListener('pointermove',e=>{
  if(pk){if(pk.down)pkMove(e);return}
- if(topDrag&&pdn){const dy=e.clientY-sy,dx=e.clientX-sx;if(!peek&&dy>10&&Math.abs(dx)<dy*1.3)peekStart();if(peek){peekX=e.clientX;peekY=e.clientY;if(!peekRaf)peekRaf=requestAnimationFrame(peekPaint)}}
+ if(pdn&&(topDrag||drag&&st==='lock')){const dy=e.clientY-sy,dx=e.clientX-sx,d=topDrag?dy:-dy;if(!peek&&d>10&&Math.abs(dx)<d*1.3&&(topDrag||!noClose))peekStart(topDrag?'down':'up',e.clientX,e.clientY);if(peek)peekTo(e.clientX,e.clientY)}
  if(pdn){const tn=performance.now(),dt=tn-lt2;if(dt>0){vy=vy*.5+((ly-e.clientY)/dt*1000)*.5;ly=e.clientY;lt2=tn}
   if(cur&&!cur._c&&!drawerOn&&!dlgOn&&!noClose){const dy=e.clientY-sy,dx=e.clientX-sx;if((cur._fq||dy<-16)&&Math.abs(dx)<Math.abs(dy)*1.6+30)follow(dx,Math.min(0,dy))}}
  if(scanT&&Math.hypot(e.clientX-sx,e.clientY-sy)>16)scanStop();
  if(lpt&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(lpt);
- if(drag){const p=Math.max(0,Math.min(1,(sy-e.clientY)/(innerHeight*.35)));if(p>0){pv=p;if(!pf)pf=requestAnimationFrame(()=>{pf=0;os.classList.add('drag');os.style.setProperty('--p',pv)})}}});
+});
 function cancelAll(){if(pk){pk.down=false;if(pk.moved)closePick();return}if(peek)peekEnd(false);pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
 os.addEventListener('pointercancel',cancelAll);
 os.addEventListener('pointerup',e=>{if(pk){pkUp();return}pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
  const dy=e.clientY-sy,dx=e.clientX-sx,tap=Math.abs(dy)<14&&Math.abs(dx)<14,t=dn;
  dn=null;drag=false;os.classList.remove('drag');
  if(lp){lp=false;return}
- if(peek){topDrag=false;peekEnd(peekY>os.clientHeight*.28||(performance.now()-lt2<90&&vy<-500));return}
+ if(peek){topDrag=false;const flick=performance.now()-lt2<90;peekEnd(peekMode==='down'?e.clientY>os.clientHeight*.28||flick&&vy<-500:sy-e.clientY>os.clientHeight*.2||flick&&vy>500);return}
  topDrag=false;
  if(tap){
   if(st==='aod'){if(!e.target.closest('#key'))wake();return}
