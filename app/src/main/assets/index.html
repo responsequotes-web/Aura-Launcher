@@ -126,22 +126,19 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #drawer .app{touch-action:pan-y}
 
 /* ---------- top swipe: the lock screen comes down with the finger ---------- */
-#curt{position:absolute;inset:0;z-index:44;display:none;pointer-events:none;overflow:hidden;color:#fff;background:rgba(255,255,255,.035)}
-#cin{position:absolute;inset:0}
+#curt{position:absolute;left:0;right:0;top:-46px;height:calc(100% + 46px);border-radius:0 0 46px 46px;will-change:transform;z-index:44;display:none;pointer-events:none;overflow:hidden;color:#fff;background:rgba(255,255,255,.035)}
+#cin{position:absolute;left:0;right:0;top:46px;bottom:0;will-change:transform}
 #cdw{position:absolute;inset:0}
 #curt .cc{position:absolute;left:0;right:0;top:11%;padding-top:var(--st);text-align:center}
 #ctm{font:800 clamp(72px,22vmin,190px)/1 "Didot","Bodoni 72","Playfair Display",Georgia,serif;letter-spacing:-.02em;color:rgba(255,255,255,.92);text-shadow:0 2px 26px rgba(0,0,0,.22)}
 #cdt{margin-top:8px;font-size:clamp(14px,2.6vmin,22px);letter-spacing:.08em;text-transform:uppercase;opacity:.85}
 #cdl{position:absolute;inset:0;background:center/cover no-repeat}
-#lip,#rim,.gbt{position:absolute;left:0;top:0;pointer-events:none;display:none;will-change:transform}
-#lip{z-index:45}
-#rim{z-index:46;overflow:visible;fill:none}
-.gbt{z-index:46;width:60px;height:60px;border-radius:50%;place-items:center;color:#fff;background:rgba(255,255,255,.08);
- box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255,255,.4),inset 0 0 12px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.22);-webkit-backdrop-filter:url(#fB) saturate(1.5);backdrop-filter:url(#fB) saturate(1.5)}
+#rim{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:0 0 46px 46px;pointer-events:none;
+ box-shadow:inset 0 -1.5px 0 rgba(255,255,255,.95),inset 0 -3.5px 0 rgba(72,216,255,.55),inset 0 -5.5px 0 rgba(255,77,109,.45),inset 0 -24px 26px -14px rgba(255,255,255,.34)}
+.gbt{position:absolute;left:0;top:0;z-index:46;width:60px;height:60px;border-radius:50%;display:none;place-items:center;pointer-events:none;will-change:transform;color:#fff;background:rgba(255,255,255,.12);
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255,255,.4),inset 0 0 12px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.22)}
 .gbt svg{width:24px;height:24px;fill:currentColor}
-#os.peek #lip,#os.peek #rim{display:block}
 #os.peek .gbt{display:grid}
-/* swiping up to unlock: the home screen sits still underneath the glass */
 #os.peekup #home{visibility:visible;opacity:1;transform:none;transition:none}
 #os.peekup #wdg,#os.peekup #dock{opacity:1;transform:none;transition:none}
 #os.peekup #home .app{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
@@ -175,7 +172,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .win .ac.scr .seg .wb.on{background:#fff;color:#111}
 /* ---------- app windows ---------- */
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform,clip-path}
+.wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
+.wf{position:absolute;inset:0}
 .wc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;will-change:opacity}
 .win.live .wi{pointer-events:auto}
 .wg .ic{background:none}
@@ -326,8 +324,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="dh"></div><div id="grid"></div><div id="dock"></div></div>
   <div id="drawer"><div class="in"><input id="q" type="search" placeholder="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="dscroll"><div id="dg"></div></div></div></div>
  <div id="isl"><div class="l im"><img alt=""><span class="eq"><b></b><b></b><b></b><b></b><b></b></span></div><div class="l ix"><div class="ix-top"><img alt=""><div><b></b><span></span></div></div><span class="eq"><b></b><b></b><b></b><b></b><b></b></span><div class="ix-bar"><em></em><i><s></s></i><em></em></div><div class="ix-ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M11 12 21 5v14zM2 12l10-7v14z"/></svg></button><button data-c="toggle" aria-label="Play or pause" id="ipp"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M13 12 3 5v14zM22 12 12 5v14z"/></svg></button></div><div class="ask">To show your music here, Aura needs notification access.<button data-c="allow">Allow</button></div></div><div class="l if"><svg class="face" viewBox="0 0 76 76"><path d="M6 22v-8a8 8 0 018-8h8M54 6h8a8 8 0 018 8v8M70 54v8a8 8 0 01-8 8h-8M22 70h-8a8 8 0 01-8-8v-8M25 28v6M51 28v6M39 28v16h-4M26 52q12 10 24 0"/></svg><svg viewBox="0 0 76 76"><ellipse class="spin" cx="38" cy="38" rx="34" ry="15"/><ellipse class="spin" cx="38" cy="38" rx="15" ry="34"/></svg><svg class="done" viewBox="0 0 76 76"><circle cx="38" cy="38" r="31"/><path d="M24 39l10 10 19-20"/></svg></div></div>
-  <div id="curt"><div id="cin"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div></div></div><i id="lip"></i><svg id="rim" aria-hidden="true"><path stroke="#fff" stroke-opacity=".16" stroke-width="16"/><path stroke="#ff4d6d" stroke-opacity=".7" stroke-width="2.5" transform="translate(0,1.5)"/><path stroke="#48d8ff" stroke-opacity=".7" stroke-width="2.5" transform="translate(0,-2)"/><path stroke="#fff" stroke-opacity=".9" stroke-width="1.3"/></svg><i class="gbt" id="gbl"></i><i class="gbt" id="gbr"></i>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="fB" x="0" y="0" width="60" height="60" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage id="mB" x="0" y="0" width="60" height="60" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="60" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+  <div id="curt"><div id="cin"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div></div><i id="rim"></i></div><i class="gbt" id="gbl"></i><i class="gbt" id="gbr"></i>
+  
   <div id="dim"></div><div id="dragl"></div><div id="pmenu"></div>
   <div id="qm"><button data-k="wp"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>Wallpaper</button><button data-k="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 2.6"/><circle cx="12" cy="12" r="3.2"/></svg>Settings</button></div>
   <div id="dlg"><div id="dc"></div></div>
@@ -688,11 +686,11 @@ const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const hideI=x=>{const t=x.parentNode;t._h=(t._h||0)+1;t.classList.add('gone')};
 const relW=w=>{if(w._rel)return;w._rel=1;w._hide.forEach(x=>{const t=x.parentNode;t._h=Math.max(0,(t._h||0)-1);if(!t._h)t.classList.remove('gone')})};
 /* the card is the .win box itself (left/top/width/height/radius) and only the content is scaled by transform: a rounded-rect clip is cheap, an animated clip-path mask is re-rasterised every frame */
-function setCard(w,q){const W=os.clientWidth,H=os.clientHeight,s=Math.max(.001,q.width/W,q.height/H),f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${s})`;f.clipPath=`inset(0px ${Math.max(0,W-q.width/s)}px ${Math.max(0,H-q.height/s)}px 0px round ${Math.max(0,q.rad/s)}px)`}
-function clearCard(w){const f=w._wi.style;f.transform=f.clipPath=''}
+const radCss=(rad,sx,sy)=>`${(Math.max(0,rad)/sx).toFixed(1)}px / ${(Math.max(0,rad)/sy).toFixed(1)}px`;
+function setCard(w,q){const sx=Math.max(.001,q.width/os.clientWidth),sy=Math.max(.001,q.height/os.clientHeight),f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${sx},${sy})`;f.borderRadius=radCss(q.rad,sx,sy)}
+function clearCard(w){const f=w._wi.style;f.transform=f.borderRadius=''}
 function cardOf(w){const W=os.clientWidth,H=os.clientHeight,c=getComputedStyle(w._wi);let m;try{m=new DOMMatrix(c.transform==='none'?undefined:c.transform)}catch(e){m=new DOMMatrix()}
- const s=m.a||1,n=(c.clipPath.match(/-?[\d.]+/g)||[]).map(Number),rt=n.length>=5?n[1]:0,bt=n.length>=5?n[2]:0,r=n.length>=5?n[4]:0;
- return{left:m.e,top:m.f,width:Math.max(8,(W-rt)*s),height:Math.max(8,(H-bt)*s),rad:r*s}}
+ const sx=m.a||1,sy=m.d||1;return{left:m.e,top:m.f,width:Math.max(8,W*sx),height:Math.max(8,H*sy),rad:(parseFloat(c.borderTopLeftRadius)||0)*sx}}
 /* the card is ONE full-screen layer that never changes size: position/scale = transform, shape = clip-path. No layout, no re-raster per frame */
 function morph(w,f,t,o){
  const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wc=w._wc,wg=w._wg,gs=w._gs,open=o.mode==='open';
@@ -710,13 +708,14 @@ function morph(w,f,t,o){
  const kf=fn=>qs.map(([off,q])=>({offset:off,...fn(q)}));
  const op={duration:o.dur,easing:'linear',fill:'both'};
  const fx=(d,u)=>({duration:o.dur*u,delay:o.dur*d,easing:'ease-out',fill:'both'});
- const sc=q=>Math.max(.001,q.width/W,q.height/H),r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
+ const sxy=q=>[Math.max(.001,q.width/W),Math.max(.001,q.height/H)],r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
  return[
-  fc.animate(kf(q=>({transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sc(q).toFixed(4)})`})),op),
-  fc.animate(kf(q=>{const s=sc(q);return{clipPath:`inset(0px ${r2(Math.max(0,W-q.width/s))}px ${r2(Math.max(0,H-q.height/s))}px 0px round ${r2(Math.max(0,q.rad/s))}px)`}}),op),
+  fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`}}),op),
+  fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{borderRadius:radCss(q.rad,sx,sy)}}),op),
   wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
-  wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3))]}
+  wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3)),
+  ...(open?[]:[fc.animate([{opacity:1},{opacity:0}],{duration:o.dur*.36,delay:o.dur*.62,fill:'forwards'})])]}
 /* home behind an app (OriginOS): pushed back + soft, then sharpens. Blur is dropped if the phone can't hold the frame rate */
 let lite=0,jank=0,depthA=[],gA=null,wb=null;try{lite=+localStorage.getItem('aura-lite')||0}catch(e){}
 /* The wallpaper softens by cross-fading to a tiny pre-blurred copy (opacity only). No filter is ever animated: a live blur of a
@@ -749,7 +748,7 @@ function probe(dur){if(lite||!window.requestAnimationFrame)return;let last=0,n=0
  requestAnimationFrame(f)}
 /* music app: the whole window is pulled up into the island (transform + opacity only) */
 function suck(w,from,dur){const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wg=w._wg,gs=w._gs,g0=Math.min(1.7,Math.min(W,H)/gs),s0=Math.max(.05,from.width/W),x0=from.left+from.width/2,y0=from.top+from.height/2,y1=ISL.offsetTop+17,E=bez(.45,0,.18,1),K=[],G=[];
- fc.style.clipPath='inset(0px round 72px)';wg.style.display='';
+ fc.style.borderRadius='9% / 14%';wg.style.display='';
  for(let i=0;i<=32;i++){const u=i/32,e=E(u),sy=s0+(.045-s0)*e,sx=sy*(1-.3*sm(u*1.5)),cx=x0+(W/2-x0)*e,cy=y0+(y1-y0)*e,op=u<.62?1-u*.16:.9*(1-(u-.62)/.38);
   K.push({transform:`translate3d(${cx-W*sx/2}px,${cy-H*sy/2}px,0) scale(${sx},${sy})`,opacity:op});
   G.push({transform:`translate3d(${cx-gs/2}px,${cy-gs/2}px,0) scale(${g0*sy})`,opacity:op})}
@@ -796,7 +795,8 @@ function auraPanel(w,kind){
   ac.append(...(cl?[cl]:[]),sg,r3);setWp(wi)}}
 function openApp(a,el){
  fxStop();buzz();os.classList.remove('uncover');
- $$('.win').forEach(x=>x._kill&&x._kill());cur=null;
+ const key=a[5]||a[0];let resume=null;
+ const olds=$$('.win');olds.forEach((x,i)=>{if(!x._kill)return;if(x._c&&x._key===key){resume=cardOf(x);x._kill()}else if(!x._c||i<olds.length-1)x._kill()});cur=null;
  const r=rectOf(el);
  let target=el;
  if(el.closest('#drawer')){const h=$$('#grid .app,#dock .app').find(x=>x._a[0]===a[0]);if(h)target=h.firstChild}
@@ -804,7 +804,7 @@ function openApp(a,el){
  {const t=rectOf(target);$('#home').style.transformOrigin=(t.left+t.width/2)+'px '+(t.top+t.height/2)+'px'}
  const nat=!!a[5],cal=a[0]==='Calendar'&&!nat,kind=a[6]==='aura-wp'?'wp':a[6]==='aura-set'?'set':(a[0]==='Settings'&&!nat)?'all':null,set_=!!kind,web=!!a[4];
  let ca=a[1],cb=a[2];if(nat&&ca==='transparent'){const im=el.querySelector('img');[ca,cb]=im?iconCols(im):['#3a3a46','#16161c']}
- const w=document.createElement('div');w.className='win';
+ const w=document.createElement('div');w.className='win';w._key=key;
  if(nat){w._keep=w._native=1;w.innerHTML='<div class="ac"></div>';
  }else if(web){w._web=1;
   w.innerHTML='<div class="ac"><h1></h1><p>Loading…</p></div><div class="wtop"><button class="wb wx">✕ Close</button><a class="wb" target="_blank" rel="noopener">Open in browser ↗</a></div>';
@@ -818,7 +818,7 @@ function openApp(a,el){
   if(set_){w.querySelector('.ac').classList.add('scr');auraPanel(w,kind)}
  }
  w.style.color=cal?'#111':'#fff';
- const face=document.createElement('div');face.className='wi';face.style.background=cal?'#f4f4f6':`radial-gradient(120% 80% at 50% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 62%),linear-gradient(150deg,${ca},${cb})`;
+ const face=document.createElement('div');face.className='wi';const wf=document.createElement('div');wf.className='wf';face.appendChild(wf);wf.style.background=cal?'#f4f4f6':`radial-gradient(120% 80% at 50% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 62%),linear-gradient(150deg,${ca},${cb})`;
  const inner=document.createElement('div');inner.className='wc';
  while(w.firstChild)inner.appendChild(w.firstChild);face.appendChild(inner);
  const wg=document.createElement('div');wg.className='wg';wg.style.width=wg.style.height=r.width+'px';
@@ -827,10 +827,10 @@ function openApp(a,el){
  setTimeout(()=>{if(!w._c)w.classList.add('live')},380);
  os.appendChild(w);
  w._hide.forEach(hideI);
- const OD=400;w._anim=morph(w,{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
+ const OD=400;w._anim=morph(w,resume||{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
  probe(OD+120);
  /* the real app starts only once the card covers the whole screen and that frame is on the glass: starting earlier froze it half open */
- w._go=()=>{if(!nat||w._sent)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(w._c||w._fq||w._sent)return;w._sent=1;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()}))};
+ w._go=()=>{if(!nat||w._sent)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(w._c||w._fq||w._sent)return;if(pdn){w._want=1;return}w._sent=1;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()}))};
  w._kill=()=>{w._c=1;w._anim.forEach(x=>x.cancel());w.remove();relW(w)};
  w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];
   if(nat){/* card is now full screen: icon stays centred like a splash, THEN the real app launches */
@@ -848,20 +848,22 @@ function openApp(a,el){
   if(nat&&islandTake(a[5])){relW(w);w._anim=suck(w,from,520)}
   else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=490;probe(dur+120);
    /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
-   w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)})}
+   w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)});setTimeout(()=>{if(w.isConnected)relW(w)},dur*.64)}
   w._anim[0].finished.then(done).catch(()=>{})};
  requestAnimationFrame(()=>w.classList.add('open'));
  cur=w;os.classList.add('inapp');depthFx(true);reset()}
 function closeApp(v){if(cur){buzz();cur._close(0,v)}}
 /* interactive close: the app card shrinks and rises under the finger */
 let fRAF=0;
-function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientWidth,H=os.clientHeight,p=Math.min(1,-dy/(H*.5)),s=1-.42*p,wd=W*s,hh=H*s,L=(W-wd)/2+dx*.7,T=(H-hh)/2+dy*.62,rad=46*Math.min(1,p*3);
- if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none';gDepthStart()}
+function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientWidth,H=os.clientHeight,p=Math.min(1,Math.hypot(dy,dx*.6)/(H*.45)),s=1-.6*p,wd=W*s,hh=H*s,L=(W-wd)/2+dx*.6,T=(H-hh)/2+dy*.55,rad=46*Math.min(1,p*4);
+ if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._want=0;w._wg.getAnimations().forEach(x=>x.cancel());w._wg.style.display=w._native?'':'none';w._wg.style.opacity=1;gDepthStart()}
  w._fq={left:L,top:T,width:wd,height:hh,rad};w._fp=p;
- if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;if(cur===w&&w._fq&&!w._c){setCard(w,w._fq);gDepth(w._fp)}})}
-function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);depthTo(1,420,E1);
- w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:560,mode:'open',nog:1});
- w._anim[0].finished.then(()=>{if(w._c||w._fq)return;w._anim.forEach(x=>x.cancel());w._anim=[];w._wg.style.display='none';if(cur===w){baseOff(1);w._go()}}).catch(()=>{})}
+ if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;const q=w._fq;if(cur===w&&q&&!w._c){setCard(w,q);const g=w._gs;w._wg.style.transform=`translate3d(${q.left+q.width/2-g/2}px,${q.top+q.height/2-g/2}px,0) scale(${Math.min(1.7,Math.min(q.width,q.height)/g)})`;gDepth(w._fp)}})}
+function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);w._wg.style.transform=w._wg.style.opacity='';depthTo(1,360,E1);
+ w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:420,mode:'open',nat:w._native,nog:!w._native});
+ w._anim[0].finished.then(()=>{if(w._c||w._fq)return;const W=os.clientWidth,H=os.clientHeight,g=w._gs;w._anim.forEach(x=>x.cancel());w._anim=[];
+  if(w._native){w._wg.style.transform=`translate3d(${W/2-g/2}px,${H/2-g/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/g)})`}else w._wg.style.display='none';
+  if(cur===w){baseOff(1);w._go()}}).catch(()=>{})}
 
 /* ---------- drawer + dialogs ---------- */
 function openDrawer(){if(drawerOn)return;buzz();drawerOn=true;$('#q').value='';filter();$('#dscroll').scrollTop=0;const d=$('#drawer');d.style.opacity=d.style.transform=d.style.transition='';d.classList.add('on');os.classList.add('drawer');clearTimeout(dBT);dBT=setTimeout(()=>{if(drawerOn&&!cur)baseOff(1)},680)}
@@ -900,69 +902,34 @@ os.addEventListener('pointerdown',e=>{
  noClose=!!(e.target.closest&&e.target.closest('.scr')&&e.target.closest('.scr').scrollHeight>e.target.closest('.scr').clientHeight+4);
  pdn=true;vy=0;ly=e.clientY;lt2=performance.now();sy=e.clientY;sx=e.clientX;dn=e.target.closest&&e.target.closest('.app');drag=st==='lock'&&!dlgOn;lp=false;reset();
  topDrag=st==='home'&&!cur&&!drawerOn&&!dlgOn&&e.clientY<70;
- if(st==='lock'&&!e.target.closest('#isl'))fxRipple(e.clientX,e.clientY);
+ if(st==='lock'&&e.target.closest('#orb')){const b=$('#orb').getBoundingClientRect();fxRipple(b.left+b.width/2,b.top+b.height/2)}
  if((st==='lock'||st==='aod')&&e.target.closest('#orb'))scanStart();
  clearTimeout(lpt);
  if(st==='home'&&!cur&&!dlgOn){
   if(dn&&dn._a[0]!=='Add app'&&(!dn.closest('#drawer')||drawerOn))lpt=setTimeout(()=>{lp=true;buzz();startPick(dn,e)},420);
   else if(!dn&&!drawerOn&&e.clientY>70&&!e.target.closest('#wdg,#bar,#key,#dlg,#drawer,#isl'))lpt=setTimeout(()=>{lp=true;buzz();showQM()},520)}});
-function bendMaps(){try{
- const sq=t=>t<=0?1:Math.min(1,.7*Math.pow(1-t,3)/Math.pow(1-Math.pow(1-t,4),.75));
- const c=document.createElement('canvas');c.width=c.height=60;const x=c.getContext('2d'),im=x.createImageData(60,60),d=im.data;
- for(let j=0;j<60;j++)for(let i=0;i<60;i++){const px=i+.5-30,py=j+.5-30,l=Math.hypot(px,py)||1,dep=30-l,t=dep<=0?0:Math.min(1,dep/21),off=dep<=0?0:sq(t)*17,n=(j*60+i)*4,nx=px/l,ny=py/l,
-  dx=dep<=0?0:-nx*off-px*.1,dy=dep<=0?0:-ny*off-py*.1;d[n]=Math.max(0,Math.min(255,128+dx/60*255));d[n+1]=Math.max(0,Math.min(255,128+dy/60*255));d[n+2]=128;d[n+3]=255}
- x.putImageData(im,0,0);$('#mB').setAttribute('href',c.toDataURL())}catch(e){}}
-bendMaps();
-/* ---- liquid glass sheet ----
-   Only one thin strip (the lip) refracts live, so it stays smooth. Its bend maps are baked ahead of time:
-   BOWS = how far the edge sags, SPOTS = where the finger is across the screen. */
-const LR=46,BZ=56,AMP=40,SMAX=30,PAD=12,LH=LR+SMAX+BZ+PAD,EB=LH-PAD,BOWS=6,SPOTS=5;
-let LW=0,peekMode='down',peekBusy=false,pY=0,pX=0,bow=0,bowV=0,lastPY=0,lastT0=0,shape='',relTo=null,relDone=null,relV=0,scMid=0,noHomeIn=false;
+/* ---- glass lock sheet ----  Everything moves by transform only: the sheet slides, its content slides the opposite way. */
+const LR=46;
+let peekMode='down',peekBusy=false,pY=0,relTo=null,relDone=null,relV=0,scMid=0,noHomeIn=false,lastT0=0;
 const smooth=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)};
-const edgeAt=(x,sag,cx)=>{const k=Math.max(0,LR-Math.min(x,LW-x)),g=(x-cx)/(LW*.42);return EB-sag*(1-Math.exp(-g*g))-(LR-Math.sqrt(Math.max(0,LR*LR-k*k)))};
-function edgePts(sag,cx){const xs=[];for(let a=0;a<=8;a++){const v=LR*(1-Math.cos(a*Math.PI/16));xs.push(v,LW-v)}for(let i=1;i<20;i++){const v=LR+(LW-2*LR)*i/20;xs.push(v)}return xs.sort((p,q)=>p-q).map(x=>[x,edgeAt(x,sag,cx)])}
-const line=(pts,dy)=>pts.map(p=>'L'+p[0].toFixed(1)+' '+(p[1]+dy).toFixed(1)).join('');
-function sheetMaps(){const W=os.clientWidth;if(!W||W===LW)return;LW=W;shape='';
- const w=Math.ceil(W/2),h=Math.ceil(LH/2),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,SC=AMP*2.4;
- let html='';
- for(let ci=0;ci<SPOTS;ci++)for(let si=0;si<BOWS;si++){const sag=si*SMAX/(BOWS-1),cx=W*(.1+.8*ci/(SPOTS-1));
-  for(let i=0;i<w;i++){const px=(i+.5)*W/w,e=edgeAt(px,sag,cx),sl=Math.max(-8,Math.min(8,(edgeAt(Math.min(W,px+1),sag,cx)-edgeAt(Math.max(0,px-1),sag,cx))/2)),ln=Math.hypot(sl,1);
-   for(let j=0;j<h;j++){const py=(j+.5)*LH/h,n=(j*w+i)*4;let dist=(e-py)/ln,nx=-sl/ln,ny=1/ln;
-    let side=1;if(px<dist){dist=px;nx=-1;ny=0;side=0}if(W-px<dist){dist=W-px;nx=1;ny=0;side=0}
-    const t=dist<0?0:Math.max(0,1-dist/BZ),off=Math.pow(t,2.2)*AMP*(side||smooth(0,LH*.7,py));   /* side bend fades in, so there is no seam at the top of the strip */
-    d[n]=Math.round(255*(.5-nx*off/SC));d[n+1]=Math.round(255*(.5-ny*off/SC));d[n+2]=128;d[n+3]=255}}
-  x.putImageData(im,0,0);
-  const ch=(k,m,out)=>`<feDisplacementMap in="SourceGraphic" in2="m" scale="${SC*k}" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix type="matrix" values="${m}" result="${out}"/>`;
-  html+=`<filter id="lp${ci}_${si}" x="0" y="0" width="${W}" height="${LH}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${W}" height="${LH}" preserveAspectRatio="none" result="m"/>`
-   +ch(1.14,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0','r')+ch(1,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0','g')+ch(.86,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0','b')
-   +`<feBlend mode="screen" in="r" in2="g" result="rg"/><feBlend mode="screen" in="rg" in2="b"/></filter>`}
- let box=$('#lpf');if(!box){box=document.createElementNS('http://www.w3.org/2000/svg','svg');box.id='lpf';box.setAttribute('width','0');box.setAttribute('height','0');box.style.position='absolute';os.appendChild(box)}
- box.innerHTML=html;const l=$('#lip');l.style.width=W+'px';l.style.height=LH+'px';const r=$('#rim');r.setAttribute('width',W);r.setAttribute('height',LH)}
-(window.requestIdleCallback||setTimeout)(()=>sheetMaps(),{timeout:1500});
-addEventListener('resize',()=>{if(!peek&&!peekBusy){LW=0;setTimeout(sheetMaps,200)}});
-
-function peekDraw(){const H=os.clientHeight,si=Math.max(0,Math.min(BOWS-1,Math.round(bow/SMAX*(BOWS-1)))),ci=Math.max(0,Math.min(SPOTS-1,Math.round((pX/LW-.1)/.8*(SPOTS-1))));
- const sag=si*SMAX/(BOWS-1),cx=LW*(.1+.8*ci/(SPOTS-1)),pts=edgePts(sag,cx),key=ci+'_'+si;
- if(key!==shape){shape=key;const l=$('#lip');l.style.backdropFilter=l.style.webkitBackdropFilter=`url(#lp${key})`;
-  l.style.clipPath=`path("M0 0${line(pts,0)}L${LW} 0Z")`;const d='M0 -3000'+line(pts,0)+'L'+LW+' -3000';$$('#rim path').forEach(p=>p.setAttribute('d',d))}
- $('#curt').style.clipPath=`path("M0 -60${line(pts,pY-EB)}L${LW} -60Z")`;
- $('#lip').style.transform=$('#rim').style.transform=`translate3d(0,${pY-EB}px,0)`;
- const p=Math.max(0,Math.min(1,pY/H));
+function peekDraw(){const H=os.clientHeight,ty=Math.min(LR,pY-H),p=Math.max(0,Math.min(1,pY/H));
+ $('#curt').style.transform=`translate3d(0,${ty}px,0)`;
+ $('#cin').style.transform=`translate3d(0,${-ty+(peekMode==='up'?Math.min(0,pY-H)*.3:0)}px,0)`;
  $('#cin').style.opacity=peekMode==='up'?1:smooth(.55,.95,p);
- $('#cin').style.transform=peekMode==='up'?`translate3d(0,${Math.min(0,pY-H)*.3}px,0)`:'';
  const off=58+(H-scMid-58)*smooth(.6,1,p),by=Math.min(pY,H)-off-30;
- ['#gbl','#gbr'].forEach((id,i)=>{const b=$(id);b.style.transform=`translate3d(${$(i?'#scr':'#scl').offsetLeft-4}px,${by}px,0)`})}
+ ['#gbl','#gbr'].forEach((id,i)=>{$(id).style.transform=`translate3d(${$(i?'#scr':'#scl').offsetLeft-4}px,${by}px,0)`})}
 function peekTick(t){peekRaf=0;if(!peek&&!peekBusy)return;const dt=Math.min(.032,Math.max(.001,(t-lastT0)/1000));lastT0=t;
- if(relTo!==null){relV+=((relTo-pY)*240-relV*30)*dt;pY+=relV*dt}
- const speed=Math.abs(pY-lastPY)/dt;lastPY=pY;
- const aim=Math.min(SMAX,(relTo===null?9:0)+speed*.018);bowV+=((aim-bow)*260-bowV*15)*dt;bow+=bowV*dt;   /* jelly wobble */
+ if(relTo!==null){relV+=((relTo-pY)*260-relV*32)*dt;pY+=relV*dt}
  peekDraw();
- if(relTo!==null&&Math.abs(relTo-pY)<6&&Math.abs(relV)<140){const f=relDone;relTo=relDone=null;peekBusy=false;if(f)f();return}
+ if(relTo===null){return}
+ if(Math.abs(relTo-pY)<6&&Math.abs(relV)<160){const f=relDone;relTo=relDone=null;peekBusy=false;if(f)f();return}
  peekRaf=requestAnimationFrame(peekTick)}
-/* finger position -> where the lowest point of the edge sits */
-function peekTo(x,y){pX=x;const H=os.clientHeight;
- if(peekMode==='down')pY=y+8;else{const d=Math.max(0,sy-y);pY=H+LR*(1-Math.min(1,d/70))-d*1.15}}
-function peekStart(mode,x,y){if(peekBusy)return;sheetMaps();if(!LW)return;peek=true;peekMode=mode;clearTimeout(lpt);scanStop();
+const peekKick=()=>{if(!peekRaf){lastT0=performance.now();peekRaf=requestAnimationFrame(peekTick)}};
+/* finger position -> where the lower edge of the sheet sits (at most one redraw per frame) */
+function peekTo(x,y){const H=os.clientHeight;
+ if(peekMode==='down')pY=y+8;else{const d=Math.max(0,sy-y);pY=H+LR*(1-Math.min(1,d/70))-d*1.15}
+ peekKick()}
+function peekStart(mode,x,y){if(peekBusy)return;peek=true;peekMode=mode;clearTimeout(lpt);scanStop();
  const c=$('#curt');c.style.transition='none';c.style.opacity='';c.style.display='block';
  $('#cdw').style.background=$('#wall').style.background;$('#cdl').style.backgroundImage=os.classList.contains('depth')?$('#dl').style.backgroundImage:'none';
  $('#ctm').textContent=$('#time').textContent;$('#cdt').textContent=$('#date').textContent;
@@ -971,14 +938,14 @@ function peekStart(mode,x,y){if(peekBusy)return;sheetMaps();if(!LW)return;peek=t
  if(tg&&tv.width){const cv=document.createElement('canvas');cv.width=tv.width;cv.height=tv.height;cv.style.cssText=tv.style.cssText+';position:absolute;pointer-events:none';cv.getContext('2d').drawImage(tv,0,0);cc.appendChild(cv)}
  scMid=$('#scl').offsetTop+26;$('#gbl').innerHTML=$('#scl').innerHTML;$('#gbr').innerHTML=$('#scr').innerHTML;
  os.classList.add('peek');if(mode==='up')os.classList.add('peekup');
- peekTo(x,y);lastPY=pY;bow=bowV=relV=0;relTo=relDone=null;shape='';lastT0=performance.now();peekDraw();cancelAnimationFrame(peekRaf);peekRaf=requestAnimationFrame(peekTick)}
+ relV=0;relTo=relDone=null;peekTo(x,y);peekDraw()}
 function peekHide(){os.classList.remove('peek','peekup');$('#curt').style.display='none';$('#curt').style.opacity='';cancelAnimationFrame(peekRaf);peekRaf=0;peek=peekBusy=false;relTo=relDone=null}
-function peekEnd(go){if(!peek)return;peek=false;peekBusy=true;const H=os.clientHeight,out=-PAD-20,full=H+LR+SMAX+10;
+function peekEnd(go){if(!peek)return;peek=false;peekBusy=true;const H=os.clientHeight,out=-20,full=H+LR+4;
  relV=peekMode==='down'?Math.max(-1500,Math.min(2500,-vy)):Math.max(-2500,Math.min(600,-vy));
- if(peekMode==='down'){relTo=go?full:out;relDone=go?()=>{buzz();set('lock');os.classList.remove('peek');$('#cin').style.opacity=1;const c=$('#curt');c.style.clipPath='none';peekBusy=true;
-    setTimeout(()=>{c.style.transition='opacity .35s';c.style.opacity=0;setTimeout(peekHide,370)},520)}:peekHide}
+ if(peekMode==='down'){relTo=go?full:out;relDone=go?()=>{buzz();set('lock');os.classList.remove('peek');$('#cin').style.opacity=1;const c=$('#curt');peekBusy=true;
+    setTimeout(()=>{c.style.transition='opacity .3s';c.style.opacity=0;setTimeout(peekHide,320)},380)}:peekHide}
  else{relTo=go?out:full;relDone=go?()=>{noHomeIn=true;unlock();noHomeIn=false;peekHide()}:peekHide}
- if(!peekRaf){lastT0=performance.now();peekRaf=requestAnimationFrame(peekTick)}}
+ peekKick()}
 os.addEventListener('pointermove',e=>{
  if(pk){if(pk.down)pkMove(e);return}
  if(pdn&&(topDrag||drag&&st==='lock')){const dy=e.clientY-sy,dx=e.clientX-sx,d=topDrag?dy:-dy;if(!peek&&d>10&&Math.abs(dx)<d*1.3&&(topDrag||!noClose))peekStart(topDrag?'down':'up',e.clientX,e.clientY);if(peek)peekTo(e.clientX,e.clientY)}
@@ -989,7 +956,7 @@ os.addEventListener('pointermove',e=>{
 });
 function cancelAll(){if(pk){pk.down=false;if(pk.moved)closePick();return}if(peek)peekEnd(false);pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
 os.addEventListener('pointercancel',cancelAll);
-os.addEventListener('pointerup',e=>{if(pk){pkUp();return}pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
+os.addEventListener('pointerup',e=>{setTimeout(()=>{if(!pdn&&cur&&cur._want&&!cur._fq){cur._want=0;cur._go()}},60);if(pk){pkUp();return}pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
  const dy=e.clientY-sy,dx=e.clientX-sx,tap=Math.abs(dy)<14&&Math.abs(dx)<14,t=dn;
  dn=null;drag=false;os.classList.remove('drag');
  if(lp){lp=false;return}
@@ -1001,7 +968,7 @@ os.addEventListener('pointerup',e=>{if(pk){pkUp();return}pdn=false;cancelAnimati
   if(st==='home'&&!dlgOn&&!cur&&t&&t===e.target.closest('.app'))t._open();
   return}
  const up=!noClose&&dy<-Math.max(60,Math.min(130,innerHeight*.14))&&Math.abs(dx)<Math.abs(dy)*1.2;
- if(cur&&cur._fq){(up||(!noClose&&vy>700&&dy<-24))?closeApp(Math.max(0,vy)):unfollow();return}
+ if(cur&&cur._fq){if(performance.now()-lt2>90)vy=0;/* held still = no flick */(up||(!noClose&&(cur._fp>.26&&dy<0||vy>700&&dy<-24)))?closeApp(Math.max(0,vy)):unfollow();return}
  if(st==='lock'){up?unlock():os.style.setProperty('--p',0)}
  else if(up&&!dlgOn){if(cur)closeApp(Math.max(0,vy));else if(st==='home'&&!drawerOn&&dy<-90)openDrawer()}});
 let lt=0;$('#home').addEventListener('click',e=>{if(e.target.closest('.app')||e.target.closest('#wdg'))return;const n=Date.now();if(n-lt<350)sleep();lt=n});
@@ -1041,7 +1008,7 @@ window.auraResume=()=>backHome();
 function backHome(){const w=cur;if(!w||!w._native||w._back)return;w._back=1;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{w._back=0;if(cur===w)closeApp()}))}
 window.auraBack=()=>{pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():0};
-window.auraHome=()=>{dlgOn&&closeDlg();drawerOn&&closeDrawer();if(cur&&!cur._native)closeApp()};
+window.auraHome=()=>{dlgOn&&closeDlg();drawerOn&&closeDrawer();if(cur&&(!cur._native||!cur._sent))closeApp()};
 /* ---------- Dynamic Island: music from any player (Spotify etc.) + unlock animation ---------- */
 const ISL=$('#isl'),PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 let MED=null,artKey='',artURL='',islOpen=false,islPaused=false,playedAt=0,faceOn=0,faceTs=[],islT=0;
