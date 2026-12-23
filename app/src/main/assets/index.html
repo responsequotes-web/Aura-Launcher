@@ -176,6 +176,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
 .wf{position:absolute;inset:0}
+.win.half .wi{width:50%;height:50%}
 .wc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;will-change:opacity}
 .win.live .wi{pointer-events:auto}
 .wg .ic{background:none}
@@ -689,10 +690,10 @@ const hideI=x=>{const t=x.parentNode;t._h=(t._h||0)+1;t.classList.add('gone')};
 const relW=w=>{if(w._rel)return;w._rel=1;w._hide.forEach(x=>{const t=x.parentNode;t._h=Math.max(0,(t._h||0)-1);if(!t._h)t.classList.remove('gone')})};
 /* the card is the .win box itself (left/top/width/height/radius) and only the content is scaled by transform: a rounded-rect clip is cheap, an animated clip-path mask is re-rasterised every frame */
 const radCss=(rad,sx,sy)=>`${(Math.max(0,rad)/sx).toFixed(1)}px / ${(Math.max(0,rad)/sy).toFixed(1)}px`;
-function setCard(w,q){const sx=Math.max(.001,q.width/os.clientWidth),sy=Math.max(.001,q.height/os.clientHeight),f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${sx},${sy})`;f.borderRadius=radCss(q.rad,sx,sy)}
+function setCard(w,q){const k=w._k||1,sx=Math.max(.001,q.width/os.clientWidth)*k,sy=Math.max(.001,q.height/os.clientHeight)*k,f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${sx},${sy})`;f.borderRadius=radCss(q.rad,sx,sy)}
 function clearCard(w){const f=w._wi.style;f.transform=f.borderRadius=''}
 function cardOf(w){const W=os.clientWidth,H=os.clientHeight,c=getComputedStyle(w._wi);let m;try{m=new DOMMatrix(c.transform==='none'?undefined:c.transform)}catch(e){m=new DOMMatrix()}
- const sx=m.a||1,sy=m.d||1;return{left:m.e,top:m.f,width:Math.max(8,W*sx),height:Math.max(8,H*sy),rad:(parseFloat(c.borderTopLeftRadius)||0)*sx}}
+ const k=w._k||1,sx=(m.a||k)/k,sy=(m.d||k)/k;return{left:m.e,top:m.f,width:Math.max(8,W*sx),height:Math.max(8,H*sy),rad:(parseFloat(c.borderTopLeftRadius)||0)*(m.a||k)}}
 /* the card is ONE full-screen layer that never changes size: position/scale = transform, shape = clip-path. No layout, no re-raster per frame */
 function morph(w,f,t,o){
  const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wc=w._wc,wg=w._wg,gs=w._gs,open=o.mode==='open';
@@ -710,7 +711,7 @@ function morph(w,f,t,o){
  const kf=fn=>qs.map(([off,q])=>({offset:off,...fn(q)}));
  const op={duration:o.dur,easing:'linear',fill:'both'};
  const fx=(d,u)=>({duration:o.dur*u,delay:o.dur*d,easing:'ease-out',fill:'both'});
- const sxy=q=>[Math.max(.001,q.width/W),Math.max(.001,q.height/H)],r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
+ const k2=w._k||1,sxy=q=>[Math.max(.001,q.width/W)*k2,Math.max(.001,q.height/H)*k2],r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
  return[
   fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`}}),op),
   fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{borderRadius:radCss(q.rad,sx,sy)}}),op),
@@ -752,7 +753,7 @@ function probe(dur){if(lite||!window.requestAnimationFrame)return;let last=0,n=0
 function suck(w,from,dur){const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wg=w._wg,gs=w._gs,g0=Math.min(1.7,Math.min(W,H)/gs),s0=Math.max(.05,from.width/W),x0=from.left+from.width/2,y0=from.top+from.height/2,y1=ISL.offsetTop+17,E=bez(.45,0,.18,1),K=[],G=[];
  fc.style.borderRadius='9% / 14%';wg.style.display='';
  for(let i=0;i<=32;i++){const u=i/32,e=E(u),sy=s0+(.045-s0)*e,sx=sy*(1-.3*sm(u*1.5)),cx=x0+(W/2-x0)*e,cy=y0+(y1-y0)*e,op=u<.62?1-u*.16:.9*(1-(u-.62)/.38);
-  K.push({transform:`translate3d(${cx-W*sx/2}px,${cy-H*sy/2}px,0) scale(${sx},${sy})`,opacity:op});
+  K.push({transform:`translate3d(${cx-W*sx/2}px,${cy-H*sy/2}px,0) scale(${sx*(w._k||1)},${sy*(w._k||1)})`,opacity:op});
   G.push({transform:`translate3d(${cx-gs/2}px,${cy-gs/2}px,0) scale(${g0*sy})`,opacity:op})}
  const o={duration:dur,easing:'linear',fill:'both'};return[fc.animate(K,o),wg.animate(G,o)]}
 const WB=(t,fn)=>{const b=document.createElement('button');b.className='wb';b.textContent=t;b.style.cssText='margin:8px 4px 0;display:inline-flex';b.onclick=fn;return b};
@@ -807,7 +808,7 @@ function openApp(a,el){
  const nat=!!a[5],cal=a[0]==='Calendar'&&!nat,kind=a[6]==='aura-wp'?'wp':a[6]==='aura-set'?'set':(a[0]==='Settings'&&!nat)?'all':null,set_=!!kind,web=!!a[4];
  let ca=a[1],cb=a[2];if(nat&&ca==='transparent'){const im=el.querySelector('img');[ca,cb]=im?iconCols(im):['#3a3a46','#16161c']}
  const w=document.createElement('div');w.className='win';w._key=key;
- if(nat){w._keep=w._native=1;w.innerHTML='<div class="ac"></div>';
+ if(nat){w.classList.add('half');w._k=2;w._keep=w._native=1;w.innerHTML='<div class="ac"></div>';
  }else if(web){w._web=1;
   w.innerHTML='<div class="ac"><h1></h1><p>Loading…</p></div><div class="wtop"><button class="wb wx">✕ Close</button><a class="wb" target="_blank" rel="noopener">Open in browser ↗</a></div>';
   w.querySelector('h1').textContent=a[0];w.querySelector('a').href=a[4];w.querySelector('.wx').onclick=()=>closeApp();
