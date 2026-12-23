@@ -799,7 +799,7 @@ function auraPanel(w,kind){
 function openApp(a,el){
  fxStop();buzz();os.classList.remove('uncover');
  const key=a[5]||a[0];let resume=null;
- const olds=$$('.win');olds.forEach((x,i)=>{if(!x._kill)return;if(x._c&&x._key===key){resume=cardOf(x);x._kill()}else if(!x._c||i<olds.length-1)x._kill()});cur=null;
+ const olds=$$('.win'),flying=olds.filter(x=>x._c&&x._key!==key);olds.forEach(x=>{if(!x._kill)return;if(x._c&&x._key===key){resume=cardOf(x);x._kill()}else if(!x._c||flying.indexOf(x)<flying.length-3)x._kill()});cur=null;
  const r=rectOf(el);
  let target=el;
  if(el.closest('#drawer')){const h=$$('#grid .app,#dock .app').find(x=>x._a[0]===a[0]);if(h)target=h.firstChild}
@@ -898,7 +898,7 @@ function confirmRemove(a){
 $('#bar').onclick=()=>{cur?closeApp():drawerOn&&closeDrawer()};
 
 /* ---------- gestures ---------- */
-let peek=false,peekX=0,peekY=0,peekRaf=0,noClose=false,pv=0,pf=0,sy=0,sx=0,dn=null,drag=false,lpt=0,lp=false,topDrag=false,pdn=false,vy=0,ly=0,lt2=0;
+let peek=false,peekX=0,peekY=0,peekRaf=0,noClose=false,pv=0,pf=0,sy=0,sx=0,dn=null,drag=false,lpt=0,lp=false,topDrag=false,pdn=false,ate=false,vy=0,ly=0,lt2=0;
 os.addEventListener('pointerdown',e=>{
  if(pk){const g=pk.gh.getBoundingClientRect();if(e.clientX>=g.left&&e.clientX<=g.right&&e.clientY>=g.top&&e.clientY<=g.bottom&&pk.src!=='drawer'){pk.down=true;pk.moved=false;sx=e.clientX;sy=e.clientY;pk.gh.style.transition='none'}else if(!e.target.closest('#pmenu'))closePick();return}
  if(os.classList.contains('qmenu')){if(!e.target.closest('#qm'))closeQM();return}
@@ -1020,13 +1020,15 @@ os.addEventListener('pointermove',e=>{
  if(pk){if(pk.down)pkMove(e);return}
  if(pdn&&(topDrag||drag&&st==='lock')){const dy=e.clientY-sy,dx=e.clientX-sx,d=topDrag?dy:-dy;if(!peek&&d>10&&Math.abs(dx)<d*1.3&&(topDrag||!noClose))peekStart(topDrag?'down':'up',e.clientX,e.clientY);if(peek)peekTo(e.clientX,e.clientY)}
  if(pdn){const tn=performance.now(),dt=tn-lt2;if(dt>0){vy=vy*.5+((ly-e.clientY)/dt*1000)*.5;ly=e.clientY;lt2=tn}
-  if(cur&&!cur._c&&!drawerOn&&!dlgOn&&!noClose){const dy=e.clientY-sy,dx=e.clientX-sx;if((cur._fq||dy<-16)&&Math.abs(dx)<Math.abs(dy)*1.6+30)follow(dx,Math.min(0,dy))}}
+  if(cur&&!cur._c&&!drawerOn&&!dlgOn&&!noClose){const dy=e.clientY-sy,dx=e.clientX-sx;if((cur._fq||dy<-16)&&Math.abs(dx)<Math.abs(dy)*1.6+30){const a=cur._anim[0];
+   if(!cur._fq&&!cur._sent&&a&&a.playState==='running'){ate=true;clearTimeout(lpt);dn=null;closeApp(Math.max(0,vy))}else follow(dx,Math.min(0,dy))}}}
  if(scanT&&Math.hypot(e.clientX-sx,e.clientY-sy)>16)scanStop();
  if(lpt&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)clearTimeout(lpt);
 });
-function cancelAll(){if(pk){pk.down=false;if(pk.moved)closePick();return}if(peek)peekEnd(false);pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
+function cancelAll(){ate=false;if(pk){pk.down=false;if(pk.moved)closePick();return}if(peek)peekEnd(false);pdn=false;unfollow();cancelAnimationFrame(pf);pf=0;scanStop();topDrag=false;clearTimeout(lpt);dn=null;drag=false;os.classList.remove('drag');if(st==='lock')os.style.setProperty('--p',0)}
 os.addEventListener('pointercancel',cancelAll);
 os.addEventListener('pointerup',e=>{setTimeout(()=>{if(!pdn&&cur&&cur._want&&!cur._fq){cur._want=0;cur._go()}},60);if(pk){pkUp();return}pdn=false;cancelAnimationFrame(pf);pf=0;clearTimeout(lpt);scanStop();
+ if(ate){ate=false;dn=null;drag=false;return}
  const dy=e.clientY-sy,dx=e.clientX-sx,tap=Math.abs(dy)<14&&Math.abs(dx)<14,t=dn;
  dn=null;drag=false;os.classList.remove('drag');
  if(lp){lp=false;return}
