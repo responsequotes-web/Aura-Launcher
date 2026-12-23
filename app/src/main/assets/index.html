@@ -743,7 +743,7 @@ function depthTo(rec,d,e){if(!os.animate)return;
  depthA.forEach(a=>a.cancel());depthA=[];gA=null;baseOff(0);
  const t=rec?[{transform:`scale(${z.h})`,opacity:0},{transform:`scale(${z.w})`},{opacity:.85}]:[{transform:'scale(1)',opacity:1},{transform:'scale(1.06)'},{opacity:0}];
  [[hm,0],[wl,1],[wb,2]].forEach(([el,i])=>{if(!el||!f[i])return;depthA.push(el.animate([f[i],t[i]],{duration:d,easing:e,fill:rec?'forwards':'none'}))})}
-function depthFx(open){if(st!=='home'){depthClear();return}depthTo(open?1:0,open?300:460,open?E1:E2)}
+function depthFx(open){if(st!=='home'){depthClear();return}depthTo(open?1:0,open?400:620,open?E1:E2)}
 /* finger drags the card up: the home screen comes back in step with it (paused animations scrubbed by currentTime) */
 function gDepthStart(){if(!os.animate)return;const z=dz(),hm=$('#home'),wl=$('#wall'),use=wb&&!lite;depthA.forEach(a=>a.cancel());depthA=[];baseOff(0);
  const mk=(el,x,y)=>{const a=el.animate([x,y],{duration:1000,easing:'linear',fill:'both'});a.pause();a.currentTime=0;depthA.push(a);return a};
@@ -835,7 +835,7 @@ function openApp(a,el){
  setTimeout(()=>{if(!w._c)w.classList.add('live')},380);
  os.appendChild(w);
  w._hide.forEach(hideI);
- const OD=400;w._anim=morph(w,resume||{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
+ const OD=540;w._anim=morph(w,resume||{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
  probe(OD+120);
  /* the real app starts only once the card covers the whole screen and that frame is on the glass: starting earlier froze it half open */
  w._go=()=>{if(!nat||w._sent)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(w._c||w._fq||w._sent)return;if(pdn){w._want=1;return}w._sent=1;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()}))};
@@ -854,7 +854,7 @@ function openApp(a,el){
   const from=w._fq||cardOf(w);
   w._anim.forEach(x=>x.cancel());clearCard(w);if(nat)wg.style.transform=wg.style.opacity='';
   if(nat&&islandTake(a[5])){relW(w);w._anim=suck(w,from,520)}
-  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=490;probe(dur+120);
+  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=660;probe(dur+120);
    /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
    w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)});setTimeout(()=>{if(w.isConnected)relW(w)},dur*.64)}
   w._anim[0].finished.then(done).catch(()=>{})};
@@ -867,8 +867,8 @@ function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientW
  if(!w._fq){clearTimeout(w._rt);w.classList.remove('small');w.classList.add('moving');w._anim.forEach(x=>x.cancel());w._anim=[];w._want=0;w._wg.getAnimations().forEach(x=>x.cancel());w._wg.style.display=w._native?'':'none';w._wg.style.opacity=1;gDepthStart()}
  w._fq={left:L,top:T,width:wd,height:hh,rad};w._fp=p;
  if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;const q=w._fq;if(cur===w&&q&&!w._c){setCard(w,q);const g=w._gs;w._wg.style.transform=`translate3d(${q.left+q.width/2-g/2}px,${q.top+q.height/2-g/2}px,0) scale(${Math.min(1.7,Math.min(q.width,q.height)/g)})`;gDepth(w._fp)}})}
-function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);w._wg.style.transform=w._wg.style.opacity='';depthTo(1,360,E1);
- w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:420,mode:'open',nat:w._native,nog:!w._native});
+function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);w._wg.style.transform=w._wg.style.opacity='';depthTo(1,480,E1);
+ w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:560,mode:'open',nat:w._native,nog:!w._native});
  w._anim[0].finished.then(()=>{if(w._c||w._fq)return;w.classList.remove('moving');const W=os.clientWidth,H=os.clientHeight,g=w._gs;w._anim.forEach(x=>x.cancel());w._anim=[];
   if(w._native){w._wg.style.transform=`translate3d(${W/2-g/2}px,${H/2-g/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/g)})`}else w._wg.style.display='none';
   if(cur===w){baseOff(1);w._go()}}).catch(()=>{})}
