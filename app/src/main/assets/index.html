@@ -15,7 +15,6 @@ input{user-select:text;-webkit-user-select:text}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;overscroll-behavior:none}
 #os{position:fixed;inset:0;overflow:hidden;background:var(--bg);--dur:.42s}
 #rip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;display:none}
-#wash{position:absolute;inset:0;z-index:47;pointer-events:none;opacity:0;will-change:opacity;background:radial-gradient(circle at var(--wx,50%) var(--wy,85%),#fff 0,rgba(255,255,255,.94) 28%,rgba(236,241,255,.8) 100%)}
 #wallb{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;border-radius:inherit;pointer-events:none}
 #wall{position:absolute;inset:0;opacity:.92;border-radius:80px;transform:translate(var(--ox,0px),calc(-14% + var(--oy,0px))) scale(.27);transition:opacity .6s,transform .8s var(--ease)}
 [data-s=lock] #wall{opacity:1;border-radius:0;transform:scale(calc(1 + var(--p,0)*.08))}
@@ -317,7 +316,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 <div id="os" data-s="aod">
   <div id="wall"></div>
   <canvas id="rip"></canvas>
-  <div id="wash"></div>
   <div id="ck"><div id="time">00:00</div><div id="date"></div><canvas id="tcv"></canvas></div>
   <div id="dl"></div>
   <div id="aodx"><div id="aodd"></div><div id="aodb" class="bt"></div></div>
@@ -643,7 +641,7 @@ if(window.ResizeObserver){const ro=new ResizeObserver(glassAll);GL.forEach(a=>ro
 addEventListener('resize',glassAll);
 
 /* ---------- power states ---------- *//* ---------- power states ---------- */
-function set(s){const pv=st;st=s;$('#nt').classList.remove('open');os.dataset.s=s;os.classList.remove('drag');os.style.setProperty('--p',0);reset();if(s==='home'&&pv!=='home'&&!noHomeIn)homeIn();if(s==='lock')setTimeout(ripPrep,900);const rc=$('#rip');if(rc&&s!=='lock'){rc.style.transition='opacity .22s';rc.style.opacity=0;setTimeout(()=>{if(st!=='lock')rc.style.display='none'},300)}}
+function set(s){const pv=st;st=s;$('#nt').classList.remove('open');os.dataset.s=s;os.classList.remove('drag');os.style.setProperty('--p',0);reset();if(s==='home'&&pv!=='home'&&!noHomeIn)homeIn();if(s==='lock')setTimeout(ripPrep,900);const rc=$('#rip');if(rc&&s!=='lock'&&!(s==='home'&&fpRun)){if(fpRun)fpEnd();rc.style.transition='opacity .22s';rc.style.opacity=0;setTimeout(()=>{if(st!=='lock')rc.style.display='none'},300)}}
 function reset(){clearTimeout(idle);
  if(st==='lock')idle=setTimeout(sleep,15000);
  else if(st==='home')idle=setTimeout(()=>{if(cur&&(cur._web||cur._keep))reset();else sleep()},30000)}
@@ -655,63 +653,94 @@ function unlock(){buzz();set('home');faceId()}
 $('#key').onclick=e=>{e.stopPropagation();st==='aod'?wake():sleep()};
 $('#orb').onclick=e=>{e.stopPropagation();if(e.detail===0&&st==='lock')unlock()};
 /* fingerprint: hold to scan (ripple is pure CSS transform/opacity, only runs while held) */
-const SCAN_MS=460;os.style.setProperty('--scan',SCAN_MS+'ms');let scanT=0,washA=null;
-function scanStart(){scanStop();os.classList.add('scan');if(!ripple())bubble();wash();scanT=setTimeout(()=>{scanT=0;os.classList.remove('scan');try{navigator.vibrate([12,40,12])}catch(e){}set('home')},SCAN_MS)}
-/* soft white flash that hides the lock -> home switch (opacity only) */
-function wash(){const w=$('#wash'),b=$('#orb').getBoundingClientRect(),T=SCAN_MS+420;if(!w.animate)return;
- w.style.setProperty('--wx',(b.left+b.width/2)+'px');w.style.setProperty('--wy',(b.top+b.height/2)+'px');
- washA=w.animate([{opacity:0},{opacity:0,offset:.36},{opacity:.85,offset:SCAN_MS/T},{opacity:0}],{duration:T,easing:'linear'})}
+const SCAN_MS=460;os.style.setProperty('--scan',SCAN_MS+'ms');let scanT=0;
+function scanStart(){scanStop();os.classList.add('scan');const fx=ripple();if(!fx)bubble();scanT=setTimeout(()=>{scanT=0;os.classList.remove('scan');try{navigator.vibrate([12,40,12])}catch(e){}
+ if(!fpRun){set('home');return}
+ noHomeIn=true;set('home');noHomeIn=false;glassIcons();fpZoom()},SCAN_MS)}
+/* the home screen rushes in from very close and settles, seen through the orb */
+const ZOOM_MS=620,ZOOM=2.1,zoomE=()=>bez(.2,.7,.2,1);
+function fpZoom(){const h=$('#home');if(!h.animate)return;h.style.transformOrigin='50% 35%';
+ const E=zoomE(),K=[];for(let i=0;i<=24;i++){const u=i/24;K.push({transform:`scale(${ZOOM-(ZOOM-1)*E(u)})`,opacity:Math.min(1,u*3.2)})}
+ h.animate(K,{duration:ZOOM_MS,easing:'linear',fill:'backwards'})}
 /* touch = one glass bubble springs out under the finger and fades (plays once, independent of how long you hold) */
 function bubble(){const b=$('.bb');if(!b||!b.animate)return;b.getAnimations().forEach(a=>a.cancel());
  b.animate([{transform:'scale(.3)'},{transform:'scale(1.12)'}],{duration:750,easing:EASE_UNLOCK,fill:'forwards'});
  b.animate([{opacity:0},{opacity:.6,offset:.14},{opacity:.5,offset:.45},{opacity:0}],{duration:850,easing:'ease-out',fill:'forwards'})}
-/* ripple: a thick glass ring bursts out of the fingerprint. GPU lens: inside the ring band the screen is bent, split into rainbow fringes and lit on the rim */
-const RFS='precision highp float;uniform sampler2D T;uniform vec2 R,C;uniform float f,w,k;'+
-'vec3 tx(vec2 p){return texture2D(T,p/R).rgb;}'+
-'void main(){vec2 d=gl_FragCoord.xy-C;float r=length(d),x=(r-f)/w,ax=abs(x);if(ax>=1.){gl_FragColor=vec4(0.);return;}'+
-'vec2 n=d/max(r,1.),o=n*w*.42*x/sqrt(1.15-x*x);'+
-'vec3 c=vec3(tx(gl_FragCoord.xy-o*.78).r,tx(gl_FragCoord.xy-o).g,tx(gl_FragCoord.xy-o*1.24).b);'+
-'float e=smoothstep(.45,1.,ax),l=dot(n,vec2(-.6,.8));'+
-'c+=(.5+.5*cos(6.2832*(x*1.1+vec3(0.,.33,.67)))-.45)*e*.4;'+
-'c+=e*e*(.2+.65*l*l*l*l)+.07*(1.-ax);'+
-'float al=k*(1.-smoothstep(.86,1.,ax));gl_FragColor=vec4(clamp(c,0.,1.)*al,al);}';
-let rg,ripRAF=0;
+/* fingerprint orb, in order: a glass bubble swells under the finger, flashes white, turns into a dark glass sphere with the print
+   inside, then swells across the screen bending the home icons. One WebGL lens; textures of the lock and home screens are baked before the touch. */
+const RFS='precision highp float;uniform sampler2D L,H;uniform vec2 S,C,O;uniform float q,r,a,dk,fl,m,z;'+
+'vec3 tx(vec2 p){if(m<.5)return texture2D(L,p/S).rgb;return texture2D(H,(O+(p-O)/z)/S).rgb;}'+
+'void main(){vec2 p=vec2(gl_FragCoord.x/q,S.y-gl_FragCoord.y/q),d=p-C;float rr=length(d)/r;vec2 n=d/max(length(d),.001);'+
+'float halo=fl*.55*exp(-rr*rr*1.6),core=clamp(fl*1.7*exp(-rr*rr*6.),0.,1.);'+
+'float in_=1.-smoothstep(1.-1.5/r,1.+1.5/r,rr);'+
+'vec3 c=vec3(0.);if(in_>0.){float t=min(rr,1.),b=.7+.85*t*t*t*t;'+
+'c=vec3(tx(C+d*b*.95).r,tx(C+d*b).g,tx(C+d*b*1.06).b);'+
+'c*=1.-dk*.72*(1.-t*t*t*t*t*t);'+
+'float l=dot(n,vec2(-.62,-.78)),sp=pow(max(l,0.),6.)+.75*pow(max(-l,0.),6.);'+
+'float edge=smoothstep(.9,.975,t),glow=pow(t,9.);'+
+'c+=vec3(.82,.87,1.)*(edge*(.3+.9*sp)+glow*(.12+.45*sp));'+
+'c+=vec3(1.)*exp(-pow((t-.8)*22.,2.))*sp*.45;'+
+'c=mix(c,vec3(1.),core);}'+
+'float ai=in_*a,ao=(1.-in_)*halo*a;gl_FragColor=vec4(clamp(c,0.,1.)*ai+vec3(ao),ai+ao);}';
+let rg,ripRAF=0,fpRun=false,fpIcon=null;
 function rgl(){if(rg!==undefined)return rg;rg=false;
  try{const cv=$('#rip'),gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)return rg;
+  if(!cv._lost){cv._lost=1;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();rg=false});cv.addEventListener('webglcontextrestored',()=>{rg=undefined})}
   const mk=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);return o},p=gl.createProgram();
   gl.attachShader(p,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,RFS));gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))return rg;
   gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   const at=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
-  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));
-  const u=n=>gl.getUniformLocation(p,n);rg={cv,gl,R:u('R'),C:u('C'),f:u('f'),w:u('w'),k:u('k'),key:''}}catch(e){rg=false}
+  const tex=n=>{gl.activeTexture(gl.TEXTURE0+n);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(x=>gl.texParameteri(gl.TEXTURE_2D,x[0],x[1]));return t};
+  const u=n=>gl.getUniformLocation(p,n);rg={cv,gl,tl:tex(0),th:tex(1),key:''};['L','H','S','C','O','q','r','a','dk','fl','m','z'].forEach(n=>rg[n]=u(n));gl.uniform1i(rg.L,0);gl.uniform1i(rg.H,1)}catch(e){rg=false}
  return rg}
-/* the clock is painted into the texture so the ring bends it too */
+/* the clock is painted into the texture so the orb bends it too */
 function paintClock(x,q){x.save();x.scale(q,q);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  for(const id of['#time','#date']){const e=$(id),c=getComputedStyle(e),r=e.getBoundingClientRect();if(!r.width)continue;
   x.globalAlpha=+c.opacity;x.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;if('letterSpacing'in x)x.letterSpacing=c.letterSpacing==='normal'?'0px':c.letterSpacing;
   x.fillText(c.textTransform==='uppercase'?e.textContent.toUpperCase():e.textContent,r.left+r.width/2,r.top+r.height/2)}
  x.restore()}
-/* built ahead of the touch, so the first frame of the ring has no upload hitch */
+/* widget, dock, icons and labels, drawn where the real ones will land */
+function paintHome(c,q){paintWall(c,wi);const x=c.getContext('2d');x.save();x.scale(q,q);
+ const box=(r,rad,f)=>{x.beginPath();if(x.roundRect)x.roundRect(r.left,r.top,r.width,r.height,rad);else x.rect(r.left,r.top,r.width,r.height);x.fillStyle=f;x.fill();x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1;x.stroke()};
+ for(const id of['#wdg','#dock']){const e=$(id);if(e&&e.offsetWidth)box(layoutRect(e),30,'rgba(255,255,255,.12)')}
+ const w=$('#wdg');if(w&&w.offsetWidth){const r=layoutRect(w);x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='left';x.font=`800 ${Math.min(76,r.height*.55)}px serif`;x.fillText($('#time').textContent,r.left+24,r.top+r.height/2)}
+ $$('#grid .app,#dock .app').forEach(e=>{const t=e.firstElementChild;if(!t||!t.offsetWidth)return;const r=layoutRect(t);box(r,r.width*.28,'rgba(255,255,255,.14)');
+  const im=t.querySelector('img');if(im&&im.complete&&im.naturalWidth){const ir=layoutRect(im);x.drawImage(im,ir.left,ir.top,ir.width,ir.height)}else{x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(r.left+r.width/2,r.top+r.height/2,r.width*.2,0,7);x.fill()}
+  if(!e.closest('#dock')){x.fillStyle='#fff';x.font='12px system-ui';x.textAlign='center';x.textBaseline='top';x.fillText(e._a[0],r.left+r.width/2,r.top+r.height+7,r.width+26)}});
+ x.restore()}
+/* built ahead of the touch, so the first frame has no upload hitch */
 function ripPrep(){if(st!=='lock')return null;const g=rgl();if(!g)return null;
- const{cv,gl}=g,W=os.clientWidth,H=os.clientHeight,q=Math.min(devicePixelRatio||1,1.5),flat=!os.classList.contains('tg')&&!os.classList.contains('depth'),
- key=[wi,W,H,q,wurl?wurl.length+wurl.slice(-16):'',flat?$('#time').textContent+$('#date').textContent:''].join('|');
- if(g.key!==key){cv.width=Math.round(W*q);cv.height=Math.round(H*q);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;paintWall(c,wi);if(flat)paintClock(c.getContext('2d'),q);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(g.k,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);g.key=key}
- g.q=q;g.flat=flat;return g}
-function ripple(){try{return rip_()}catch(e){return false}}
+ const{cv,gl}=g,W=os.clientWidth,H=os.clientHeight,q=Math.min(devicePixelRatio||1,1.5),
+ key=[wi,W,H,q,wurl?wurl.length+wurl.slice(-16):'',$('#time').textContent+$('#date').textContent,$$('#grid .app,#dock .app').map(e=>e._a[0]+e.offsetLeft+'.'+e.offsetTop).join()].join('|');
+ if(g.key!==key){cv.width=Math.round(W*q);cv.height=Math.round(H*q);
+  const up=(n,t,paint)=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;paint(c);gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)};
+  up(0,g.tl,c=>{paintWall(c,wi);paintClock(c.getContext('2d'),q)});up(1,g.th,c=>paintHome(c,q));
+  gl.viewport(0,0,cv.width,cv.height);gl.uniform1f(g.a,0);gl.uniform1f(g.r,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);g.key=key}
+  g.px=q;return g}
+/* piecewise timeline, eased between points: [ms,value] */
+const tl=(t,k)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*sm((t-a[0])/(b[0]-a[0]))}return k[k.length-1][1]};
+function printIcon(cx,cy,size){if(!fpIcon){fpIcon=$('#orb svg').cloneNode(true);fpIcon.style.cssText='position:absolute;z-index:47;pointer-events:none;opacity:0';os.appendChild(fpIcon)}
+ Object.assign(fpIcon.style,{left:cx-size/2+'px',top:cy-size/2+'px',width:size+'px',height:size+'px'});fpIcon.getAnimations().forEach(a=>a.cancel());
+ fpIcon.animate([{opacity:0},{opacity:0,offset:.4},{opacity:.95,offset:.48},{opacity:.95,offset:.6},{opacity:0,offset:.74},{opacity:0}],{duration:1150,easing:'linear'})}
+function fpEnd(){fpRun=false;cancelAnimationFrame(ripRAF);$('#rip').style.display='none';if(fpIcon)fpIcon.getAnimations().forEach(a=>a.cancel())}
+function ripple(){try{return rip_()}catch(e){fpEnd();return false}}
 function rip_(){if(st!=='lock'||Date.now()-wokeAt<700)return false;const g=ripPrep();if(!g)return false;
- const{cv,gl,q}=g,b=$('#orb').getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,far=Math.hypot(Math.max(cx,os.clientWidth-cx),Math.max(cy,os.clientHeight-cy));
- cv.style.cssText='display:block;opacity:1'+(g.flat?';z-index:6':'');gl.viewport(0,0,cv.width,cv.height);
- gl.uniform2f(g.R,cv.width,cv.height);gl.uniform2f(g.C,cx*q,cv.height-cy*q);
- cancelAnimationFrame(ripRAF);const T=.72;let el=0,last=0,f0=0;
- const fr=now=>{el+=last?Math.min(34,now-last):16;last=now;const u=el/1e3/T;if(u>=1){cv.style.display='none';return}
-  if(st!=='lock'){if(!f0)f0=now;if(now-f0>300)return}
-  const e=1-Math.pow(1-u,2.2);
-  gl.uniform1f(g.f,(30+e*far)*q);gl.uniform1f(g.w,(26+80*e)*q);gl.uniform1f(g.k,Math.min(1,u*12)*(1-sm((u-.65)/.35)));
+ const{cv,gl,px:q}=g,b=$('#orb').getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,W=os.clientWidth,H=os.clientHeight,M=Math.min(W,H),E=zoomE();
+ fpEnd();fpRun=true;cv.style.cssText='display:block;opacity:1;z-index:46';gl.viewport(0,0,cv.width,cv.height);
+ gl.uniform2f(g.S,cv.width/q,cv.height/q);gl.uniform2f(g.C,cx,cy);gl.uniform2f(g.O,W/2,H*.35);gl.uniform1f(g.q,q);
+ printIcon(cx,cy,b.width*.8);const t0=performance.now();
+ const fr=now=>{const t=Math.max(0,now-t0); /* real time, so it stays in step with the unlock and the zoom */
+  if(t>=1150||(st!=='lock'&&st!=='home')||(t>SCAN_MS+80&&st==='lock'&&!scanT)){fpEnd();return}
+  const home=st==='home';
+  gl.uniform1f(g.r,M*tl(t,[[0,.07],[170,.19],[260,.165],[460,.17],[560,.21],[660,.23],[950,.52],[1150,.66]]));
+  gl.uniform1f(g.fl,tl(t,[[0,.2],[150,.22],[340,1],[450,.85],[560,0]]));
+  gl.uniform1f(g.dk,tl(t,[[400,0],[520,1],[640,.75],[820,0]]));
+  gl.uniform1f(g.a,tl(t,[[0,0],[50,1],[900,1],[1150,0]]));
+  gl.uniform1f(g.m,home?1:0);gl.uniform1f(g.z,home?ZOOM-(ZOOM-1)*E(Math.max(0,t-SCAN_MS)/ZOOM_MS):1);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);ripRAF=requestAnimationFrame(fr)};
- ripRAF=requestAnimationFrame(fr);return true}
-function scanStop(){if(scanT&&washA){washA.cancel();washA=null}clearTimeout(scanT);scanT=0;os.classList.remove('scan')}
+ fr(performance.now());return true}
+function scanStop(){if(scanT)fpEnd();clearTimeout(scanT);scanT=0;os.classList.remove('scan')}
 $('#scl').onclick=e=>{e.stopPropagation();buzz();e.currentTarget.classList.toggle('on')};
 $('#scr').onclick=e=>{e.stopPropagation();unlock();setTimeout(()=>{const t=$$('#dock .app').find(x=>x._a[0]==='Camera');t&&openApp(t._a,t.firstChild)},420)};
 
