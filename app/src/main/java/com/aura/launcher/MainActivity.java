@@ -75,6 +75,17 @@ public class MainActivity extends Activity {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
         }
+        // ask for the screen's fastest refresh rate (90/120 Hz tablets otherwise may run the launcher at 60)
+        if (Build.VERSION.SDK_INT >= 23) {
+            android.view.Display display = getWindowManager().getDefaultDisplay();
+            android.view.Display.Mode now = display.getMode(), best = now;
+            for (android.view.Display.Mode m : display.getSupportedModes())
+                if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                        && m.getRefreshRate() > best.getRefreshRate()) best = m;
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.preferredDisplayModeId = best.getModeId();
+            getWindow().setAttributes(lp);
+        }
 
         web = new WebView(this);
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);

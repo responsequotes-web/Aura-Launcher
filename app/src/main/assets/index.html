@@ -177,6 +177,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
 .wf{position:absolute;inset:0}
 .win.half .wi{width:50%;height:50%;transform:scale(2)}
+.win.half .wc{display:none}
+.win.moving .wi{--r:4%;border-radius:var(--r) / calc(var(--r) * var(--a,1.6))}
+.win.moving.small .wi{--r:22%}
 .wc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;will-change:opacity}
 .win.live .wi{pointer-events:auto}
 .wg .ic{background:none}
@@ -690,13 +693,16 @@ const hideI=x=>{const t=x.parentNode;t._h=(t._h||0)+1;t.classList.add('gone')};
 const relW=w=>{if(w._rel)return;w._rel=1;w._hide.forEach(x=>{const t=x.parentNode;t._h=Math.max(0,(t._h||0)-1);if(!t._h)t.classList.remove('gone')})};
 /* the card is the .win box itself (left/top/width/height/radius) and only the content is scaled by transform: a rounded-rect clip is cheap, an animated clip-path mask is re-rasterised every frame */
 const radCss=(rad,sx,sy)=>`${(Math.max(0,rad)/sx).toFixed(1)}px / ${(Math.max(0,rad)/sy).toFixed(1)}px`;
-function setCard(w,q){const k=w._k||1,sx=Math.max(.001,q.width/os.clientWidth)*k,sy=Math.max(.001,q.height/os.clientHeight)*k,f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${sx},${sy})`;f.borderRadius=radCss(q.rad,sx,sy)}
+function setCard(w,q){const k=w._k||1,sx=Math.max(.001,q.width/os.clientWidth)*k,sy=Math.max(.001,q.height/os.clientHeight)*k,f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${sx},${sy})`;}
 function clearCard(w){const f=w._wi.style;f.transform=f.borderRadius=''}
 function cardOf(w){const W=os.clientWidth,H=os.clientHeight,c=getComputedStyle(w._wi);let m;try{m=new DOMMatrix(c.transform==='none'?undefined:c.transform)}catch(e){m=new DOMMatrix()}
  const k=w._k||1,sx=(m.a||k)/k,sy=(m.d||k)/k;return{left:m.e,top:m.f,width:Math.max(8,W*sx),height:Math.max(8,H*sy),rad:(parseFloat(c.borderTopLeftRadius)||0)*(m.a||k)}}
 /* the card is ONE full-screen layer that never changes size: position/scale = transform, shape = clip-path. No layout, no re-raster per frame */
 function morph(w,f,t,o){
  const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wc=w._wc,wg=w._wg,gs=w._gs,open=o.mode==='open';
+ w.classList.add('moving');fc.style.setProperty('--a',W/H);
+ /* corner shape changes in one step (one repaint): icon-like while small, window-like while big */
+ clearTimeout(w._rt);w.classList.toggle('small',open&&!o.nog);w._rt=setTimeout(()=>w.classList.toggle('small',!open),o.dur*(open?.2:.55));
  wg.style.display='';
  const small=f.width<=t.width?f:t,other=small===f?t:f,N=48,qs=[],fn=springFn(open?.8:.76,1,o.v||0);
  for(let i=0;i<=N;i++){
@@ -714,7 +720,6 @@ function morph(w,f,t,o){
  const k2=w._k||1,sxy=q=>[Math.max(.001,q.width/W)*k2,Math.max(.001,q.height/H)*k2],r2=x=>+x.toFixed(2),gsc=q=>Math.max(.001,Math.min(o.nat?1.7:1e9,Math.min(q.width,q.height)/gs));
  return[
   fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`}}),op),
-  fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{borderRadius:radCss(q.rad,sx,sy)}}),op),
   wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
   wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3)),
@@ -751,7 +756,7 @@ function probe(dur){if(lite||!window.requestAnimationFrame)return;let last=0,n=0
  requestAnimationFrame(f)}
 /* music app: the whole window is pulled up into the island (transform + opacity only) */
 function suck(w,from,dur){const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wg=w._wg,gs=w._gs,g0=Math.min(1.7,Math.min(W,H)/gs),s0=Math.max(.05,from.width/W),x0=from.left+from.width/2,y0=from.top+from.height/2,y1=ISL.offsetTop+17,E=bez(.45,0,.18,1),K=[],G=[];
- fc.style.borderRadius='9% / 14%';wg.style.display='';
+ wg.style.display='';
  for(let i=0;i<=32;i++){const u=i/32,e=E(u),sy=s0+(.045-s0)*e,sx=sy*(1-.3*sm(u*1.5)),cx=x0+(W/2-x0)*e,cy=y0+(y1-y0)*e,op=u<.62?1-u*.16:.9*(1-(u-.62)/.38);
   K.push({transform:`translate3d(${cx-W*sx/2}px,${cy-H*sy/2}px,0) scale(${sx*(w._k||1)},${sy*(w._k||1)})`,opacity:op});
   G.push({transform:`translate3d(${cx-gs/2}px,${cy-gs/2}px,0) scale(${g0*sy})`,opacity:op})}
@@ -835,7 +840,7 @@ function openApp(a,el){
  /* the real app starts only once the card covers the whole screen and that frame is on the glass: starting earlier froze it half open */
  w._go=()=>{if(!nat||w._sent)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(w._c||w._fq||w._sent)return;if(pdn){w._want=1;return}w._sent=1;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()}))};
  w._kill=()=>{w._c=1;w._anim.forEach(x=>x.cancel());w.remove();relW(w)};
- w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];
+ w._anim[0].finished.then(()=>{if(w._c)return;w._anim.forEach(x=>x.cancel());w._anim=[];w.classList.remove('moving');
   if(nat){/* card is now full screen: icon stays centred like a splash, THEN the real app launches */
    const W=os.clientWidth,H=os.clientHeight;wg.style.transform=`translate3d(${W/2-w._gs/2}px,${H/2-w._gs/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/w._gs)})`;wg.style.opacity=1;wg.style.display='';
    /* while the app starts the glyph breathes, so the wait never looks frozen */
@@ -859,12 +864,12 @@ function closeApp(v){if(cur){buzz();cur._close(0,v)}}
 /* interactive close: the app card shrinks and rises under the finger */
 let fRAF=0;
 function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientWidth,H=os.clientHeight,p=Math.min(1,Math.hypot(dy,dx*.6)/(H*.45)),s=1-.6*p,wd=W*s,hh=H*s,L=(W-wd)/2+dx*.6,T=(H-hh)/2+dy*.55,rad=46*Math.min(1,p*4);
- if(!w._fq){w._anim.forEach(x=>x.cancel());w._anim=[];w._want=0;w._wg.getAnimations().forEach(x=>x.cancel());w._wg.style.display=w._native?'':'none';w._wg.style.opacity=1;gDepthStart()}
+ if(!w._fq){clearTimeout(w._rt);w.classList.remove('small');w.classList.add('moving');w._anim.forEach(x=>x.cancel());w._anim=[];w._want=0;w._wg.getAnimations().forEach(x=>x.cancel());w._wg.style.display=w._native?'':'none';w._wg.style.opacity=1;gDepthStart()}
  w._fq={left:L,top:T,width:wd,height:hh,rad};w._fp=p;
  if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;const q=w._fq;if(cur===w&&q&&!w._c){setCard(w,q);const g=w._gs;w._wg.style.transform=`translate3d(${q.left+q.width/2-g/2}px,${q.top+q.height/2-g/2}px,0) scale(${Math.min(1.7,Math.min(q.width,q.height)/g)})`;gDepth(w._fp)}})}
 function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);w._wg.style.transform=w._wg.style.opacity='';depthTo(1,360,E1);
  w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:420,mode:'open',nat:w._native,nog:!w._native});
- w._anim[0].finished.then(()=>{if(w._c||w._fq)return;const W=os.clientWidth,H=os.clientHeight,g=w._gs;w._anim.forEach(x=>x.cancel());w._anim=[];
+ w._anim[0].finished.then(()=>{if(w._c||w._fq)return;w.classList.remove('moving');const W=os.clientWidth,H=os.clientHeight,g=w._gs;w._anim.forEach(x=>x.cancel());w._anim=[];
   if(w._native){w._wg.style.transform=`translate3d(${W/2-g/2}px,${H/2-g/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/g)})`}else w._wg.style.display='none';
   if(cur===w){baseOff(1);w._go()}}).catch(()=>{})}
 
