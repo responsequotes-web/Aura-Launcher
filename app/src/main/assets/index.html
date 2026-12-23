@@ -697,16 +697,19 @@ function cardOf(w){const W=os.clientWidth,H=os.clientHeight,c=getComputedStyle(w
 function morph(w,f,t,o){
  const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wc=w._wc,wg=w._wg,gs=w._gs,open=o.mode==='open';
  wg.style.display='';
- const small=f.width<=t.width?f:t,other=small===f?t:f,N=48,qs=[],fn=springFn(open?.8:.76,1,o.v||0);
+ const small=f.width<=t.width?f:t,other=small===f?t:f,N=60,qs=[],fn=springFn(open?.55:.52,1,o.v||0),
+  /* jelly: squash and stretch that dies out before the end */
+  jel=u=>u>=1?0:Math.sin(u*Math.PI*4.6)*Math.exp(-u*3.6)*(1-u*u)*(open?.11:.2);
  for(let i=0;i<=N;i++){
-  const u=i/N,e=fn(u),ee=Math.max(-.12,e>1&&!open?1+(e-1)*.35:e);
+  const u=i/N,e=fn(u),ee=Math.max(-.12,e>1&&!open?1+(e-1)*.8:e);
   const k=Math.max(0,small===f?ee:1-ee);
-  const wd=f.width+(t.width-f.width)*ee;
+  const wd=!open&&ee>1?t.width*(1-Math.min(.3,(ee-1)*2))/* bounce past the icon size without collapsing */:f.width+(t.width-f.width)*ee;
   const hf=wd/(1+(W/H-1)*sm(Math.min(1,k)));
   const ec=Math.max(0,Math.min(1,ee)),cxl=f.left+f.width/2+(t.left+t.width/2-f.left-f.width/2)*ec,cyl=f.top+f.height/2+(t.top+t.height/2-f.top-f.height/2)*ec-(o.lift||0)*4*ec*(1-ec);
   const fullEnd=other.width>=W*.95;
   let rad=small.rad+(46-small.rad)*Math.min(1,k*3);if(fullEnd)rad*=1-sm((k-.82)/.18);
-  qs.push([u,{left:cxl-wd/2,top:cyl-hf/2,width:wd,height:hf,rad}])}
+  const j=jel(u),jw=wd*(1+j),jh=hf*(1-j);
+  qs.push([u,{left:cxl-jw/2,top:cyl-jh/2,width:jw,height:jh,rad,j:j*1.5}])}
  const kf=fn=>qs.map(([off,q])=>({offset:off,...fn(q)}));
  const op={duration:o.dur,easing:'linear',fill:'both'};
  const fx=(d,u)=>({duration:o.dur*u,delay:o.dur*d,easing:'ease-out',fill:'both'});
@@ -714,10 +717,10 @@ function morph(w,f,t,o){
  return[
   fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{transform:`translate3d(${r2(q.left)}px,${r2(q.top)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`}}),op),
   fc.animate(kf(q=>{const[sx,sy]=sxy(q);return{borderRadius:radCss(q.rad,sx,sy)}}),op),
-  wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${gsc(q).toFixed(4)})`})),op),
+  wg.animate(kf(q=>({transform:`translate3d(${r2(q.left+q.width/2-gs/2)}px,${r2(q.top+q.height/2-gs/2)}px,0) scale(${(gsc(q)*(1+q.j)).toFixed(4)},${(gsc(q)*(1-q.j)).toFixed(4)})`})),op),
   wc.animate(o.nog?[{opacity:1},{opacity:1}]:open?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}],open?fx(.2,.35):fx(0,.28)),
   wg.animate(o.nog?[{opacity:0},{opacity:0}]:o.nat?[{opacity:1},{opacity:1}]:open?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}],open?fx(.1,.35):fx(.12,.3)),
-  ...(open?[]:[fc.animate([{opacity:1},{opacity:0}],{duration:o.dur*.36,delay:o.dur*.62,fill:'forwards'})])]}
+  ...(open?[]:[fc.animate([{opacity:1},{opacity:0}],{duration:o.dur*.26,delay:o.dur*.72,fill:'forwards'})])]}
 /* home behind an app (OriginOS): pushed back + soft, then sharpens. Blur is dropped if the phone can't hold the frame rate */
 let lite=0,jank=0,depthA=[],gA=null,wb=null;try{lite=+localStorage.getItem('aura-lite')||0}catch(e){}
 /* The wallpaper softens by cross-fading to a tiny pre-blurred copy (opacity only). No filter is ever animated: a live blur of a
@@ -829,7 +832,7 @@ function openApp(a,el){
  setTimeout(()=>{if(!w._c)w.classList.add('live')},380);
  os.appendChild(w);
  w._hide.forEach(hideI);
- const OD=400;w._anim=morph(w,resume||{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
+ const OD=540;w._anim=morph(w,resume||{left:r.left,top:r.top,width:r.width,height:r.height,rad:r.width*.3},{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:OD,mode:'open',nat});
  probe(OD+120);
  /* the real app starts only once the card covers the whole screen and that frame is on the glass: starting earlier froze it half open */
  w._go=()=>{if(!nat||w._sent)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(w._c||w._fq||w._sent)return;if(pdn){w._want=1;return}w._sent=1;let ok=false;try{ok=NB.launch(a[5])}catch(e){}if(!ok)closeApp()}))};
@@ -848,9 +851,11 @@ function openApp(a,el){
   const from=w._fq||cardOf(w);
   w._anim.forEach(x=>x.cancel());clearCard(w);if(nat)wg.style.transform=wg.style.opacity='';
   if(nat&&islandTake(a[5])){relW(w);w._anim=suck(w,from,520)}
-  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=490;probe(dur+120);
+  else{const q=targetRect(target),dist=Math.hypot(q.left+q.width/2-from.left-from.width/2,q.top+q.height/2-from.top-from.height/2)+80,dur=600;probe(dur+120);
    /* continues the finger's upward momentum (initial spring velocity) and arcs up before settling into the icon: never starts from rest */
-   w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)});setTimeout(()=>{if(w.isConnected)relW(w)},dur*.64)}
+   w._anim=morph(w,from,{left:q.left,top:q.top,width:q.width,height:q.height,rad:q.width*.3},{dur,mode:'close',nat,v:Math.min(6,Math.max(.8,(v||0)*dur/1000/dist)),lift:Math.min(28,8+(v||0)*.012)});setTimeout(()=>{if(!w.isConnected)return;relW(w);
+     /* the real icon lands and wobbles */
+     w._hide.forEach(el=>el.animate&&el.animate(['1 1','1.22 .8','.86 1.15','1.09 .92','.96 1.04','1 1'].map(scale=>({scale})),{duration:560,easing:'ease-out'}))},dur*.74)}
   w._anim[0].finished.then(done).catch(()=>{})};
  requestAnimationFrame(()=>w.classList.add('open'));
  cur=w;os.classList.add('inapp');depthFx(true);reset()}
@@ -862,7 +867,7 @@ function follow(dx,dy){const w=cur;if(!w||w._c||!w._wi)return;const W=os.clientW
  w._fq={left:L,top:T,width:wd,height:hh,rad};w._fp=p;
  if(!fRAF)fRAF=requestAnimationFrame(()=>{fRAF=0;const q=w._fq;if(cur===w&&q&&!w._c){setCard(w,q);const g=w._gs;w._wg.style.transform=`translate3d(${q.left+q.width/2-g/2}px,${q.top+q.height/2-g/2}px,0) scale(${Math.min(1.7,Math.min(q.width,q.height)/g)})`;gDepth(w._fp)}})}
 function unfollow(){const w=cur;if(!w||!w._fq||w._c)return;const f=w._fq;w._fq=null;clearCard(w);w._wg.style.transform=w._wg.style.opacity='';depthTo(1,360,E1);
- w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:420,mode:'open',nat:w._native,nog:!w._native});
+ w._anim=morph(w,f,{left:0,top:0,width:os.clientWidth,height:os.clientHeight,rad:0},{dur:520,mode:'open',nat:w._native,nog:!w._native});
  w._anim[0].finished.then(()=>{if(w._c||w._fq)return;const W=os.clientWidth,H=os.clientHeight,g=w._gs;w._anim.forEach(x=>x.cancel());w._anim=[];
   if(w._native){w._wg.style.transform=`translate3d(${W/2-g/2}px,${H/2-g/2}px,0) scale(${Math.min(1.7,Math.min(W,H)/g)})`}else w._wg.style.display='none';
   if(cur===w){baseOff(1);w._go()}}).catch(()=>{})}
