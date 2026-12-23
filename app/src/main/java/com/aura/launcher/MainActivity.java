@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
 
     private static WeakReference<MainActivity> live;
     private WebView web;
+    private RippleView ripple;
     private BroadcastReceiver pkgReceiver;
 
     @Override
@@ -76,7 +77,11 @@ public class MainActivity extends Activity {
         }
 
         web = new WebView(this);
-        setContentView(web);
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(web);
+        ripple = new RippleView(this, web);   // drawn over the page; it never takes touches
+        root.addView(ripple);
+        setContentView(root);
         web.setBackgroundColor(0xFF000000);
 
         WebSettings s = web.getSettings();
@@ -119,7 +124,7 @@ public class MainActivity extends Activity {
         js("window.auraResume&&auraResume()");   // closes the app-opening card when you come back
     }
 
-    @Override protected void onPause() { js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
 
     @Override protected void onNewIntent(Intent intent) {      // Home button pressed
         super.onNewIntent(intent);
@@ -229,6 +234,17 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {}
             return out.toString();
+        }
+
+        /** touch point as a fraction of the page, so it needs no density maths */
+        @JavascriptInterface
+        public void ripple(final float fx, final float fy) {
+            runOnUiThread(new Runnable() { public void run() { ripple.start(fx * web.getWidth(), fy * web.getHeight()); } });
+        }
+
+        @JavascriptInterface
+        public void rippleStop() {
+            runOnUiThread(new Runnable() { public void run() { ripple.stop(); } });
         }
 
         @JavascriptInterface
