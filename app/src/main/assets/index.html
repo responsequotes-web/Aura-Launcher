@@ -139,6 +139,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
  box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255,255,.4),inset 0 0 12px rgba(255,255,255,.18),0 6px 18px rgba(0,0,0,.22)}
 .gbt svg{width:24px;height:24px;fill:currentColor}
 #os.peek .gbt{display:grid}
+#bend{position:absolute;left:0;top:0;width:100%;height:100%;z-index:45;display:none;pointer-events:none}
+#os.gl #rim{display:none}
 #os.peekup #home{visibility:visible;opacity:1;transform:none;transition:none}
 #os.peekup #wdg,#os.peekup #dock{opacity:1;transform:none;transition:none}
 #os.peekup #home .app{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
@@ -324,7 +326,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <div id="home"><div id="wdg"><b id="wt">00:00</b><span id="wd"></span></div><div id="dh"></div><div id="grid"></div><div id="dock"></div></div>
   <div id="drawer"><div class="in"><input id="q" type="search" placeholder="Search apps" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="dscroll"><div id="dg"></div></div></div></div>
  <div id="isl"><div class="l im"><img alt=""><span class="eq"><b></b><b></b><b></b><b></b><b></b></span></div><div class="l ix"><div class="ix-top"><img alt=""><div><b></b><span></span></div></div><span class="eq"><b></b><b></b><b></b><b></b><b></b></span><div class="ix-bar"><em></em><i><s></s></i><em></em></div><div class="ix-ctl"><button data-c="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M11 12 21 5v14zM2 12l10-7v14z"/></svg></button><button data-c="toggle" aria-label="Play or pause" id="ipp"></button><button data-c="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M13 12 3 5v14zM22 12 12 5v14z"/></svg></button></div><div class="ask">To show your music here, Aura needs notification access.<button data-c="allow">Allow</button></div></div><div class="l if"><svg class="face" viewBox="0 0 76 76"><path d="M6 22v-8a8 8 0 018-8h8M54 6h8a8 8 0 018 8v8M70 54v8a8 8 0 01-8 8h-8M22 70h-8a8 8 0 01-8-8v-8M25 28v6M51 28v6M39 28v16h-4M26 52q12 10 24 0"/></svg><svg viewBox="0 0 76 76"><ellipse class="spin" cx="38" cy="38" rx="34" ry="15"/><ellipse class="spin" cx="38" cy="38" rx="15" ry="34"/></svg><svg class="done" viewBox="0 0 76 76"><circle cx="38" cy="38" r="31"/><path d="M24 39l10 10 19-20"/></svg></div></div>
-  <div id="curt"><div id="cin"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div></div><i id="rim"></i></div><i class="gbt" id="gbl"></i><i class="gbt" id="gbr"></i>
+  <div id="curt"><div id="cin"><div id="cdw"></div><div class="cc"><div id="ctm"></div><div id="cdt"></div></div><div id="cdl"></div></div><i id="rim"></i></div><canvas id="bend"></canvas><i class="gbt" id="gbl"></i><i class="gbt" id="gbr"></i>
   
   <div id="dim"></div><div id="dragl"></div><div id="pmenu"></div>
   <div id="qm"><button data-k="wp"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2V6zm9 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" fill-rule="evenodd"/></svg>Wallpaper</button><button data-k="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 2.6"/><circle cx="12" cy="12" r="3.2"/></svg>Settings</button></div>
@@ -912,21 +914,87 @@ os.addEventListener('pointerdown',e=>{
 const LR=46;
 let peekMode='down',peekBusy=false,pY=0,relTo=null,relDone=null,relV=0,scMid=0,noHomeIn=false,lastT0=0;
 const smooth=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)};
+/* ---- the bending glass edge ----  The screen behind the sheet is photographed once when the swipe starts, then the graphics
+   chip bends that picture along the curved edge. Only a few numbers change per frame, so it stays smooth. */
+let G=null,pX=0,bow=0,bowV=0,lastPY=0,bendDirty=false;
+const ICM=new Map(),img=u=>{let i=ICM.get(u);if(!i){i=new Image();i.onload=()=>{if(peek||peekBusy){bendDirty=true;peekKick()}};i.src=u;ICM.set(u,i)}return i.complete&&i.naturalWidth?i:null};
+function glInit(){if(G!==null)return G;G=false;const cv=$('#bend'),gl=cv.getContext('webgl',{premultipliedAlpha:true,antialias:false,depth:false});if(!gl)return G;
+ const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o},pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision mediump float;
+uniform sampler2D home,wall;uniform vec2 res;uniform float k,py,sag,fx,mixw;
+const float R=46.,BZ=78.,AMP=54.;
+float edge(float x){float c=max(0.,R-min(x,res.x-x)),g=(x-fx)/(res.x*.42);return py-sag*(1.-exp(-g*g))-(R-sqrt(max(0.,R*R-c*c)));}
+vec3 scene(vec2 p){vec2 u=clamp(p/res,0.,1.);return mix(texture2D(home,u).rgb,texture2D(wall,u).rgb,mixw);}
+void main(){vec2 p=vec2(gl_FragCoord.x,res.y*k-gl_FragCoord.y)/k;
+ float e=edge(p.x),sl=clamp((edge(p.x+1.)-edge(p.x-1.))*.5,-3.,3.),len=sqrt(1.+sl*sl),d=(e-p.y)/len;
+ if(d<0.){ if(p.y<py+1.) gl_FragColor=vec4(texture2D(home,p/res).rgb,1.); else gl_FragColor=vec4(0.); return; }
+ vec2 n=vec2(-sl,1.)/len;float side=min(p.x,res.x-p.x);float fade=1.;if(side<d){fade=smoothstep(e-150.,e-30.,p.y);d=side;n=vec2(p.x<res.x*.5?-1.:1.,0.);}
+ if(d>BZ){gl_FragColor=vec4(0.);return;}
+ float t=1.-d/BZ,off=pow(t,2.4)*AMP;
+ vec3 c=vec3(scene(p-n*off*1.07).r,scene(p-n*off).g,scene(p-n*off*.93).b);
+ c=c*(1.+.10*t)+.16*pow(t,3.);
+ c+=exp(-d*d/2.2)*.9;
+ c+=vec3(0.,.22,.30)*exp(-pow((d-3.5)/2.,2.))+vec3(.28,.04,.10)*exp(-pow((d-7.)/2.4,2.));
+ float a=smoothstep(0.,.22,t)*fade;gl_FragColor=vec4(min(c,1.)*a,a);}`));
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return G;gl.useProgram(pr);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ const tex=i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+  for(const[n,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,n,v);return t};
+ const U={};['home','wall','res','k','py','sag','fx','mixw'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+ G={gl,cv,U,home:tex(0),wall:tex(1),pics:[document.createElement('canvas'),document.createElement('canvas')]};gl.uniform1i(U.home,0);gl.uniform1i(U.wall,1);
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G=null;os.classList.remove('gl')});
+ os.classList.add('gl');return G}
+function drawIcon(x,ic){const r=layoutRect(ic);if(r.width<8)return;const cs=getComputedStyle(ic),m=cs.backgroundImage.match(/url\("?(data:[^")]+)"?\)/);
+ x.save();x.beginPath();x.roundRect(r.left,r.top,r.width,r.height,parseFloat(cs.borderTopLeftRadius)*(cs.borderTopLeftRadius.includes('%')?r.width/100:1)||r.width*.26);x.clip();
+ x.fillStyle=cs.backgroundColor;x.fillRect(r.left,r.top,r.width,r.height);
+ const bg=m&&img(m[1]);if(bg)x.drawImage(bg,r.left,r.top,r.width,r.height);
+ const el=ic.querySelector('img,svg');if(el){const w=el.clientWidth||r.width*.6,h=el.clientHeight||r.height*.6;let pic=null;
+  if(el.tagName==='IMG')pic=el.complete&&el.naturalWidth?el:null;
+  else{if(!el._u){const n=el.cloneNode(true),c=getComputedStyle(el);n.setAttribute('xmlns','http://www.w3.org/2000/svg');n.setAttribute('width',w);n.setAttribute('height',h);n.style.color=c.color;n.style.fill=c.fill;n.style.stroke=c.stroke;n.style.strokeWidth=c.strokeWidth;el._u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(n))}pic=img(el._u)}
+  if(pic)x.drawImage(pic,r.left+(r.width-w)/2,r.top+(r.height-h)/2,w,h)}
+ x.restore()}
+function bendSnap(){const g=glInit();if(!g)return;const gl=g.gl,W=os.clientWidth,H=os.clientHeight,q=Math.min(devicePixelRatio||1,1.25);
+ const k=Math.min(devicePixelRatio||1,1.5);g.k=k;const cw=Math.round(W*k),ch=Math.round(H*k);if(g.cv.width!==cw||g.cv.height!==ch){g.cv.width=cw;g.cv.height=ch}
+ const wp=document.createElement('canvas');wp.width=Math.round(W*q);wp.height=Math.round(H*q);paintWall(wp,wi);
+ g.pics.forEach(c=>{c.width=wp.width;c.height=wp.height});
+ const[hm,wl]=g.pics,x=hm.getContext('2d');
+ wl.getContext('2d').drawImage(wp,0,0);
+ x.drawImage(wp,-wp.width*.03,-wp.height*.03,wp.width*1.06,wp.height*1.06);
+ x.scale(q,q);
+ const box=(el,rad)=>{if(!el||!el.offsetWidth)return;const r=layoutRect(el);x.beginPath();x.roundRect(r.left,r.top,r.width,r.height,rad);x.fillStyle='rgba(255,255,255,.11)';x.fill();x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=1;x.stroke();return r};
+ box($('#wdg'),28);box($('#dock'),36);
+ const say=(el,al)=>{if(!el||!el.offsetWidth||!el.textContent)return;const r=layoutRect(el),c=getComputedStyle(el);x.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;x.fillStyle=c.color;x.textBaseline='middle';x.textAlign=al;x.fillText(el.textContent,al==='center'?r.left+r.width/2:r.left,r.top+r.height/2,al==='center'?r.width:undefined)};
+ say($('#wt'),'left');say($('#wd'),'left');
+ for(const t of $$('#grid .app,#dock .app')){if(!t.offsetWidth||t.style.visibility==='hidden'||!t.firstChild)continue;drawIcon(x,t.firstChild);say(t.querySelector('span'),'center')}
+ [[g.home,hm,0],[g.wall,wl,1]].forEach(([t,c,i])=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)});
+ bendDirty=false}
+function bendDraw(p){if(!G)return;if(bendDirty)bendSnap();const{gl,U,cv,k}=G,W=os.clientWidth,H=os.clientHeight;
+ gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(U.res,cv.width/k,cv.height/k);gl.uniform1f(U.k,k);gl.uniform1f(U.py,pY);
+ gl.uniform1f(U.sag,bow*(1-smooth(.5,.78,p)));gl.uniform1f(U.fx,pX||W/2);gl.uniform1f(U.mixw,peekMode==='up'?1:smooth(.55,.9,p));
+ /* only the strip around the edge is painted */
+ const top=Math.max(0,pY-240),bot=Math.min(H,pY+2);
+ gl.disable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ if(bot>top){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,Math.floor(cv.height-bot*k),cv.width,Math.ceil((bot-top)*k));gl.drawArrays(gl.TRIANGLES,0,3)}}
+setTimeout(()=>{try{glInit()}catch(e){G=false}},1200);
 function peekDraw(){const H=os.clientHeight,ty=Math.min(LR,pY-H),p=Math.max(0,Math.min(1,pY/H));
  $('#curt').style.transform=`translate3d(0,${ty}px,0)`;
- $('#cin').style.transform=`translate3d(0,${-ty+(peekMode==='up'?Math.min(0,pY-H)*.3:0)}px,0)`;
+ $('#cin').style.transform=`translate3d(0,${-ty}px,0)`;$('#curt .cc').style.transform=peekMode==='up'?`translate3d(0,${Math.min(0,pY-H)*.3}px,0)`:'';
  $('#cin').style.opacity=peekMode==='up'?1:smooth(.55,.95,p);
  const off=58+(H-scMid-58)*smooth(.6,1,p),by=Math.min(pY,H)-off-30;
- ['#gbl','#gbr'].forEach((id,i)=>{$(id).style.transform=`translate3d(${$(i?'#scr':'#scl').offsetLeft-4}px,${by}px,0)`})}
+ ['#gbl','#gbr'].forEach((id,i)=>{$(id).style.transform=`translate3d(${$(i?'#scr':'#scl').offsetLeft-4}px,${by}px,0)`});
+ bendDraw(p)}
 function peekTick(t){peekRaf=0;if(!peek&&!peekBusy)return;const dt=Math.min(.032,Math.max(.001,(t-lastT0)/1000));lastT0=t;
  if(relTo!==null){relV+=((relTo-pY)*260-relV*32)*dt;pY+=relV*dt}
+ const speed=Math.abs(pY-lastPY)/dt;lastPY=pY;const aim=Math.min(34,(relTo===null?16:0)+speed*.018);bowV+=((aim-bow)*260-bowV*15)*dt;bow+=bowV*dt;
  peekDraw();
- if(relTo===null){return}
+ if(relTo===null){if(Math.abs(bow-aim)>.3||Math.abs(bowV)>3||speed>2)peekRaf=requestAnimationFrame(peekTick);return}
  if(Math.abs(relTo-pY)<6&&Math.abs(relV)<160){const f=relDone;relTo=relDone=null;peekBusy=false;if(f)f();return}
  peekRaf=requestAnimationFrame(peekTick)}
 const peekKick=()=>{if(!peekRaf){lastT0=performance.now();peekRaf=requestAnimationFrame(peekTick)}};
 /* finger position -> where the lower edge of the sheet sits (at most one redraw per frame) */
-function peekTo(x,y){const H=os.clientHeight;
+function peekTo(x,y){const H=os.clientHeight;pX=x;
  if(peekMode==='down')pY=y+8;else{const d=Math.max(0,sy-y);pY=H+LR*(1-Math.min(1,d/70))-d*1.15}
  peekKick()}
 function peekStart(mode,x,y){if(peekBusy)return;peek=true;peekMode=mode;clearTimeout(lpt);scanStop();
@@ -938,11 +1006,12 @@ function peekStart(mode,x,y){if(peekBusy)return;peek=true;peekMode=mode;clearTim
  if(tg&&tv.width){const cv=document.createElement('canvas');cv.width=tv.width;cv.height=tv.height;cv.style.cssText=tv.style.cssText+';position:absolute;pointer-events:none';cv.getContext('2d').drawImage(tv,0,0);cc.appendChild(cv)}
  scMid=$('#scl').offsetTop+26;$('#gbl').innerHTML=$('#scl').innerHTML;$('#gbr').innerHTML=$('#scr').innerHTML;
  os.classList.add('peek');if(mode==='up')os.classList.add('peekup');
- relV=0;relTo=relDone=null;peekTo(x,y);peekDraw()}
-function peekHide(){os.classList.remove('peek','peekup');$('#curt').style.display='none';$('#curt').style.opacity='';cancelAnimationFrame(peekRaf);peekRaf=0;peek=peekBusy=false;relTo=relDone=null}
+ relV=0;relTo=relDone=null;peekTo(x,y);lastPY=pY;bow=bowV=0;try{bendSnap()}catch(e){G=false;os.classList.remove('gl')}
+ if(G)G.cv.style.display='block';peekDraw()}
+function peekHide(){if(G)G.cv.style.display='none';os.classList.remove('peek','peekup');$('#curt').style.display='none';$('#curt').style.opacity='';cancelAnimationFrame(peekRaf);peekRaf=0;peek=peekBusy=false;relTo=relDone=null}
 function peekEnd(go){if(!peek)return;peek=false;peekBusy=true;const H=os.clientHeight,out=-20,full=H+LR+4;
  relV=peekMode==='down'?Math.max(-1500,Math.min(2500,-vy)):Math.max(-2500,Math.min(600,-vy));
- if(peekMode==='down'){relTo=go?full:out;relDone=go?()=>{buzz();set('lock');os.classList.remove('peek');$('#cin').style.opacity=1;const c=$('#curt');peekBusy=true;
+ if(peekMode==='down'){relTo=go?full:out;relDone=go?()=>{buzz();set('lock');os.classList.remove('peek');if(G)G.cv.style.display='none';$('#cin').style.opacity=1;const c=$('#curt');peekBusy=true;
     setTimeout(()=>{c.style.transition='opacity .3s';c.style.opacity=0;setTimeout(peekHide,320)},380)}:peekHide}
  else{relTo=go?out:full;relDone=go?()=>{noHomeIn=true;unlock();noHomeIn=false;peekHide()}:peekHide}
  peekKick()}
