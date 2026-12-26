@@ -174,6 +174,18 @@ public class MainActivity extends Activity {
     private class Bridge {
         /** what is playing now, as JSON. The cover is only sent when it differs from the track the page already has. */
         @JavascriptInterface
+        public void openSys(final String action) {
+            if (action == null || !(action.startsWith("android.settings.") || action.equals("android.intent.action.POWER_USAGE_SUMMARY"))) return;
+            runOnUiThread(new Runnable() { public void run() {
+                try { startActivity(new android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) {
+                    try { startActivity(new android.content.Intent("android.settings.SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                    catch (Exception ignored) {}
+                }
+            }});
+        }
+
+        @JavascriptInterface
         public String media(String haveKey) {
             try {
                 MediaController c = player();

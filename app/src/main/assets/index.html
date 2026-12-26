@@ -173,6 +173,30 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .win .ac.scr .seg{display:flex;gap:8px;justify-content:center;margin-top:10px}
 .win .ac.scr .seg .wb.on{background:#fff;color:#111}
 /* ---------- app windows ---------- */
+/* OriginOS 7 style settings */
+.win.oset .wf{background:#000!important}
+#os .win.oset .ac.scr{height:100%;align-self:stretch;padding:calc(var(--st) + 40px) 14px 70px;text-align:left;font-family:system-ui,sans-serif;overflow-x:hidden}
+.opg{display:none;max-width:520px;margin:0 auto}
+.opg.on{display:block;animation:oin .34s var(--ease)}
+.opg.on.rev{animation-name:oback}
+@keyframes oin{from{opacity:0;transform:translate3d(36px,0,0)}}
+@keyframes oback{from{opacity:0;transform:translate3d(-36px,0,0)}}
+.oh{margin:18px 10px 14px;font:700 34px/1.1 system-ui,sans-serif}
+.oq{width:100%;height:44px;box-sizing:border-box;border:0;border-radius:22px;background:#1c1c1f;color:#fff;font:15px system-ui;padding:0 18px;outline:0}
+.oc{background:#1c1c1f;border-radius:26px;margin-top:12px;padding:4px 0;overflow:hidden}
+.oc[hidden],.or[hidden]{display:none!important}
+.or{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:0 18px;border:0;background:none;color:#fff;font:500 16px system-ui;text-align:left;cursor:pointer}
+.or:active{background:#ffffff14}
+.or i{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;flex:none}
+.or svg{width:20px;height:20px;fill:#fff}
+.or span{flex:1}.or em{font:normal 24px system-ui;opacity:.35}
+.ohd{display:flex;align-items:center;gap:12px;margin:6px 2px 4px}
+.ohd b{font:700 22px system-ui}
+.ob{width:40px;height:40px;border-radius:50%;border:0;background:#1c1c1f;color:#fff;font:28px/1 system-ui;cursor:pointer}
+.ocb{padding:16px}
+#os .ocb .gs{width:100%;margin:12px 0 0}
+#os .ocb .sw{margin:0;flex-wrap:wrap}
+.ocb>div{text-align:center}
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
 .wf{position:absolute;inset:0}
@@ -759,7 +783,7 @@ function suck(w,from,dur){const W=os.clientWidth,H=os.clientHeight,fc=w._wi,wg=w
 const WB=(t,fn)=>{const b=document.createElement('button');b.className='wb';b.textContent=t;b.style.cssText='margin:8px 4px 0;display:inline-flex';b.onclick=fn;return b};
 function auraPanel(w,kind){
  const ac=w.querySelector('.ac'),sw=ac.querySelector('.sw');
- if(kind==='wp'||kind==='all'){
+ {
   sw.style.display='flex';WP.forEach((g,i)=>{const b=document.createElement('button');b.style.background=g;b.onclick=()=>setWp(i);sw.appendChild(b)});
   const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';
   const cb=document.createElement('button');cb.className='cw';
@@ -782,7 +806,7 @@ function auraPanel(w,kind){
   dp.append(r2);ac.appendChild(dp);
   function ds(){dst.textContent=cutBusy?'Cutting out the subject…':cutErr?'Cutout failed. Import a PNG with a transparent background instead.':cutRaw?'Subject cutout ready. It sits in front of the clock.':wurl&&wi>=WP.length?'Tap Auto cutout, or import a PNG cutout of your photo.':'Choose a photo to use the depth effect.'}
   ds();window._ds=ds}
- if(kind==='set'||kind==='all'){
+ if(kind!=='wp'){
   const gp=document.createElement('div');gp.className='gs';
   gp.innerHTML=`<div class="pv"><div class="pg"></div></div><label><span>Blur<b id="gbv"></b></span><input id="gb" type="range" min="0" max="30" step="1"></label><label><span>Refraction<b id="grv"></b></span><input id="gr" type="range" min="0" max="60" step="1"></label><label><span>Colour fringe<b id="gdv"></b></span><input id="gd" type="range" min="0" max="60" step="1"></label>`;
   ac.appendChild(gp);
@@ -795,7 +819,50 @@ function auraPanel(w,kind){
   r3.append(WB('Reset home layout',()=>{LS={home:null,dock:null,pos:{}};saveLS();renderHome()}),WB('Run setup again',()=>{closeApp();setTimeout(runSetup,450)}));
   let cl=null;if(NB&&NB.getAppsStyled){cl=document.createElement('div');cl.className='gs';cl.innerHTML='<label class="tg"><span>Colour icons</span><input type="checkbox"></label>';
    const ci=cl.querySelector('input');ci.checked=icol;ci.onchange=()=>{icol=ci.checked;kvSet('aura-icol',icol?'1':'0');loadReal();render()}}
-  ac.append(...(cl?[cl]:[]),sg,r3);setWp(wi)}}
+  ac.append(...(cl?[cl]:[]),sg,r3);
+  originSet(w,ac,{wp:[sw,sw.nextElementSibling,ac.querySelector('#dpt').closest('.gs')],tex:[gp],home:[sg],icons:cl?[cl]:[],more:[r3]});setWp(wi);return}
+ setWp(wi)}
+/* OriginOS 7 style Settings: large title, search, grouped cards, pages that slide in */
+const OI={wp:'<path d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2zm2 11h12l-4-5-3 3.5-2-2z"/>',
+ tex:'<path d="M12 3s7 7 7 11.5a7 7 0 01-14 0C5 10 12 3 12 3z"/>',
+ home:'<path d="M5 5h6v6H5zm8 0h6v6h-6zM5 13h6v6H5zm8 0h6v6h-6z"/>',
+ icons:'<path d="M12 4a8 8 0 100 16c2 0 1-2 2-3s6 1 6-5-4-8-8-8zm-4 9a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm4-4a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/>',
+ more:'<path d="M12 5a7 7 0 107 7h-2a5 5 0 11-5-5v3l5-4-5-4z"/>'};
+/* phone settings: each row opens the real Android screen. [title, action, colour, icon, search words] */
+const SYS=[
+ [['Airplane mode','AIRPLANE_MODE_SETTINGS','#ff8a2a','plane','flight'],['Wi-Fi','WIFI_SETTINGS','#2f8cff','wifi','wlan internet'],['Bluetooth','BLUETOOTH_SETTINGS','#2f6bff','bt','headphones pair'],['Mobile network','NETWORK_OPERATOR_SETTINGS','#22b573','cell','sim data'],['Data usage','DATA_USAGE_SETTINGS','#22a8b5','data','internet'],['VPN','VPN_SETTINGS','#5b6cff','key','network'],['More connections','WIRELESS_SETTINGS','#2f8cff','link','hotspot tethering'],['NFC','NFC_SETTINGS','#22a8b5','nfc','pay'],['Screen casting','CAST_SETTINGS','#7a5cff','cast','mirror tv']],
+ [['Display & brightness','DISPLAY_SETTINGS','#ffb020','sun','dark mode eye'],['Sounds & vibration','SOUND_SETTINGS','#ff5470','sound','volume ringtone'],['Notifications','ALL_APPS_NOTIFICATION_SETTINGS','#ff6a3d','bell','status bar'],['Do not disturb','ZEN_MODE_SETTINGS','#7a5cff','moon','focus silent']],
+ [['Fingerprint, face & password','SECURITY_SETTINGS','#22b573','key','biometric lock'],['Privacy','PRIVACY_SETTINGS','#2f8cff','shield','permissions'],['Location','LOCATION_SOURCE_SETTINGS','#2f6bff','pin','gps']],
+ [['Battery','android.intent.action.POWER_USAGE_SUMMARY','#22b573','batt','power charge'],['Battery saver','BATTERY_SAVER_SETTINGS','#8bc34a','batt','power'],['Storage','INTERNAL_STORAGE_SETTINGS','#8a8f99','data','space memory'],['Apps','APPLICATION_SETTINGS','#5b6cff','apps','uninstall permissions'],['Default apps','MANAGE_DEFAULT_APPS_SETTINGS','#7a5cff','apps','launcher browser'],['Accounts & sync','SYNC_SETTINGS','#ff8a2a','user','google']],
+ [['Accessibility','ACCESSIBILITY_SETTINGS','#2f8cff','access','talkback text'],['Language','LOCALE_SETTINGS','#22a8b5','globe','region'],['Keyboard','INPUT_METHOD_SETTINGS','#8a8f99','kbd','input'],['Date & time','DATE_SETTINGS','#ff6a3d','clock','timezone'],['Developer options','APPLICATION_DEVELOPMENT_SETTINGS','#555b66','code','usb debugging'],['About phone','DEVICE_INFO_SETTINGS','#8a8f99','info','version update model'],['All system settings','SETTINGS','#555b66','gear','system more']]];
+const SI=(k)=>`<svg viewBox="0 0 24 24" style="fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="${({
+ plane:'M11 3h2v6l8 5v2l-8-2v4l2 2v1l-3-1-3 1v-1l2-2v-4l-8 2v-2l8-5z',wifi:'M3 9a14 14 0 0118 0M6 13a9 9 0 0112 0M9.5 16.5a4 4 0 015 0M12 20h0',bt:'M7 7l10 10-5 4V3l5 4L7 17',cell:'M5 19v-3M10 19v-7M15 19V9M20 19V5',data:'M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0',key:'M9 16a5 5 0 114-2l8-8M18 8l3 3',link:'M10 14l4-4M8 12l-3 3a3 3 0 004 4l3-3M16 12l3-3a3 3 0 00-4-4l-3 3',nfc:'M6 18V6l12 12V6',cast:'M4 8V5h16v14h-6M4 12a7 7 0 017 7M4 16a3 3 0 013 3',sun:'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1',sound:'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',shield:'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z',pin:'M12 21s7-6 7-12a7 7 0 00-14 0c0 6 7 12 7 12zM12 7v4M10 9h4',batt:'M4 8h14v8H4zM21 11v2M7 11v2M10 11v2',apps:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',user:'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-8 15-8 16 0',access:'M12 3v1M5 8h14M12 8v6M8 21l4-7 4 7',globe:'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-6 6-6 12 0 18 6-6 6-12 0-18',kbd:'M3 7h18v10H3zM7 14h10M7 10h0M12 10h0M17 10h0',clock:'M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 2',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',info:'M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7h0',gear:'M12 9a3 3 0 100 6 3 3 0 000-6M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3'})[k]}"/></svg>`;
+const TEX=[['Soft',22,14,6],['Natural',12,28,18],['Realistic',4,44,34]];
+function originSet(w,ac,parts){
+ const el=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
+ w.classList.add('oset');ac.querySelector('h1').remove();ac.querySelector('p').remove();
+ const root=el('opg'),views={};
+ root.innerHTML='<h2 class="oh">Settings</h2><input class="oq" type="search" placeholder="Search settings" autocomplete="off">';
+ const back=()=>{w._sub=null;Object.values(views).forEach(v=>v.classList.remove('on'));root.classList.add('on','rev');ac.scrollTop=0};
+ const open=(k)=>{root.classList.remove('on','rev');views[k].classList.add('on');ac.scrollTop=0;w._sub=back;buzz();if(k==='tex')requestAnimationFrame(glassPrev)};
+ const rows=[];
+ [[['wp','Wallpaper & depth','#2f8cff','photo lock screen cutout'],['tex','Visual texture','#7a5cff','glass blur refraction liquid']],
+  [['home','Home screen layout','#22b573','grid style'],['icons','App icons','#ff8a2a','colour color']],
+  [['more','Reset & setup','#8a8f99','home layout restore']]].forEach(g=>{
+  const card=el('oc');g.forEach(([k,t,c,key])=>{if(!parts[k].length)return;
+   const b=document.createElement('button');b.className='or';b.innerHTML=`<i style="background:${c}"><svg viewBox="0 0 24 24">${OI[k]}</svg></i><span>${t}</span><em>›</em>`;
+   b.onclick=()=>open(k);card.appendChild(b);rows.push([b,(t+' '+key).toLowerCase(),card]);
+   const v=el('opg'),h=el('ohd','<button class="ob" aria-label="Back">‹</button><b></b>'),body=el('oc ocb');
+   h.querySelector('b').textContent=t;h.querySelector('.ob').onclick=()=>{back();buzz()};body.append(...parts[k]);v.append(h,body);views[k]=v});
+  if(card.children.length)root.appendChild(card)});
+ if(views.tex){const seg=el('seg');TEX.forEach(x=>{const b=WB(x[0],()=>{gs.b=x[1];gs.r=x[2];gs.d=x[3];
+   ['#gb','#gr','#gd'].forEach((id,i)=>{const n=views.tex.querySelector(id);n.value=x[i+1];n.dispatchEvent(new Event('input'))});saveGlass();mark()});b.style.margin='0';seg.appendChild(b)});
+  const mark=()=>[...seg.children].forEach((b,i)=>b.classList.toggle('on',gs.b===TEX[i][1]&&gs.r===TEX[i][2]&&gs.d===TEX[i][3]));
+  mark();views.tex.querySelector('.ocb').prepend(seg);views.tex.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('input',mark))}
+ SYS.forEach(g=>{const card=el('oc');g.forEach(([t,a,c,ic,key])=>{const b=document.createElement('button');b.className='or';b.innerHTML=`<i style="background:${c}">${SI(ic)}</i><span>${t}</span><em>›</em>`;
+   b.onclick=()=>{buzz();try{NB.openSys(a.includes('.')?a:'android.settings.'+a)}catch(e){}};card.appendChild(b);rows.push([b,(t+' '+key).toLowerCase(),card])});root.appendChild(card)});
+ root.querySelector('.oq').oninput=e=>{const q=e.target.value.trim().toLowerCase();rows.forEach(r=>r[0].hidden=!r[1].includes(q));rows.forEach(r=>r[2].hidden=[...r[2].children].every(b=>b.hidden))};
+ root.classList.add('on');ac.append(root,...Object.values(views))}
 function openApp(a,el){
  fxStop();buzz();os.classList.remove('uncover');
  const key=a[5]||a[0];let resume=null;
@@ -1042,7 +1109,7 @@ os.addEventListener('pointerup',e=>{setTimeout(()=>{if(!pdn&&cur&&cur._want&&!cu
  if(st==='lock'){up?unlock():os.style.setProperty('--p',0)}
  else if(up&&!dlgOn){if(cur)closeApp(Math.max(0,vy));else if(st==='home'&&!drawerOn&&dy<-90)openDrawer()}});
 let lt=0;$('#home').addEventListener('click',e=>{if(e.target.closest('.app')||e.target.closest('#wdg'))return;const n=Date.now();if(n-lt<350)sleep();lt=n});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():sleep()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?(cur._sub?cur._sub():closeApp()):drawerOn?closeDrawer():sleep()});
 
 /* ---------- first-run setup (built from the launcher's own apps) ---------- */
 const LAY=[['classic','Classic','Clock widget and a roomy grid'],['clean','Clean','Just your apps, bigger icons'],['dense','Compact','Five columns, more apps']];
@@ -1077,7 +1144,7 @@ window.auraRefresh=()=>{if(NB){loadReal();render()}};
 window.auraResume=()=>backHome();
 function backHome(){const w=cur;if(!w||!w._native||w._back)return;w._back=1;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{w._back=0;if(cur===w)closeApp()}))}
-window.auraBack=()=>{pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?closeApp():drawerOn?closeDrawer():0};
+window.auraBack=()=>{pk?closePick():os.classList.contains('qmenu')?closeQM():dlgOn?closeDlg():cur?(cur._sub?cur._sub():closeApp()):drawerOn?closeDrawer():0};
 window.auraHome=()=>{dlgOn&&closeDlg();drawerOn&&closeDrawer();if(cur&&(!cur._native||!cur._sent))closeApp()};
 /* ---------- Dynamic Island: music from any player (Spotify etc.) + unlock animation ---------- */
 const ISL=$('#isl'),PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
