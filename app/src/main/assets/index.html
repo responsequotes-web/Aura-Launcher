@@ -370,12 +370,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
   <button id="bar" aria-label="Close"></button>
   <button id="key" aria-label="Side key"></button>
 </div>
+<script src="wallpapers.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],os=$('#os');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const WP=['radial-gradient(60% 50% at 25% 20%,#ff8a3d,#0000),radial-gradient(70% 60% at 80% 70%,#5b3df5,#0000),radial-gradient(50% 50% at 40% 90%,#ff4f9a,#0000),#1a0f2e',
-'radial-gradient(60% 50% at 70% 20%,#27e0c4,#0000),radial-gradient(70% 60% at 20% 75%,#1f6bff,#0000),radial-gradient(50% 50% at 85% 90%,#9be15d,#0000),#04202e',
-'radial-gradient(60% 50% at 30% 25%,#ffd36b,#0000),radial-gradient(70% 60% at 75% 65%,#ff5e62,#0000),radial-gradient(50% 50% at 20% 90%,#7a2cff,#0000),#2a0c1c'];
+const WP=WPI.map(u=>`url(${u}) center/cover no-repeat`);
+const WPE=WPI.map(u=>{const im=new Image();im.onload=()=>{if(typeof wallReady==='function')wallReady()};im.src=u;return im});
 let A=[
 ['Clock','#2b2b33','#0a0a0e','<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zm1 4v5l4 2-1 1.7-5-2.7V7z"/></svg>'],
 ['Maps','#3ddc84','#0a8f6a','<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg>'],
@@ -399,6 +399,8 @@ let gsN=0,icol=false,cutRaw='',cutUrl='',depthOn=true,cutBusy=false,cutErr='',pk
 let apps=[];try{apps=JSON.parse(localStorage.getItem('aura-apps')||'[]')}catch(e){}
 try{wi=+localStorage.getItem('aura-wp')||0}catch(e){}
 let wurl='',wimg=null;try{wurl=localStorage.getItem('aura-wpimg')||''}catch(e){}
+/* the custom photo used to be number 3 */
+try{if(!localStorage.getItem('aura-wp6')){if(wurl&&wi===3)localStorage.setItem('aura-wp',wi=WP.length);localStorage.setItem('aura-wp6','1')}}catch(e){}
 if(wurl){wimg=new Image();wimg.onload=()=>glassAll();wimg.src=wurl}else if(wi>=WP.length)wi=0;
 const saveApps=()=>{try{localStorage.setItem('aura-apps',JSON.stringify(apps))}catch(e){}};
 const now=()=>new Date();
@@ -590,16 +592,12 @@ let gs={b:2,r:34,d:26};try{Object.assign(gs,JSON.parse(localStorage.getItem('aur
 const saveGlass=()=>{try{localStorage.setItem('aura-glass3',JSON.stringify(gs))}catch(e){}};
 const GL=[['#wdg',1.06],['#dock',1.06],['#scl',1],['#scr',1]];
 const hex=h=>{h=h.slice(1);if(h.length<6)h=[...h].map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
-function paintWall(c,i){const w=c.width,h=c.height,x=c.getContext('2d'),str=WP[i];
- if(!str){/* custom photo: cover-fit, same shading as the gradients */
-  x.fillStyle='#111';x.fillRect(0,0,w,h);
-  if(wimg&&wimg.complete&&wimg.naturalWidth){const iw=wimg.naturalWidth,ih=wimg.naturalHeight,ir=iw/ih,cr=w/h,sw=ir>cr?ih*cr:iw,sh=ir>cr?ih:iw/cr;x.drawImage(wimg,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,w,h)}
-  const g=x.createLinearGradient(0,0,0,h);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,w,h);return}
- x.fillStyle=str.match(/,(#[0-9a-f]{3,8})$/i)[1];x.fillRect(0,0,w,h);
- for(const m of [...str.matchAll(/radial-gradient\((\d+)% (\d+)% at (\d+)% (\d+)%,(#[0-9a-f]{3,8}),#0000\)/gi)].reverse()){
-  const rx=m[1]/100*w,ry=m[2]/100*h,gx=m[3]/100*w,gy=m[4]/100*h,[r,g,b]=hex(m[5]),k=ry/rx;
-  x.save();x.translate(gx,gy);x.scale(1,k);const gr=x.createRadialGradient(0,0,0,0,0,rx);gr.addColorStop(0,`rgb(${r},${g},${b})`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=gr;x.fillRect(-gx,-gy/k,w,h/k);x.restore()}
- const sh=x.createLinearGradient(0,0,0,h);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>sh.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=sh;x.fillRect(0,0,w,h)}
+function paintWall(c,i){const w=c.width,h=c.height,x=c.getContext('2d'),im=WP[i]?WPE[i]:wimg;
+ x.fillStyle='#111';x.fillRect(0,0,w,h);
+ if(im&&im.complete&&im.naturalWidth){const iw=im.naturalWidth,ih=im.naturalHeight,ir=iw/ih,cr=w/h,sw=ir>cr?ih*cr:iw,sh=ir>cr?ih:iw/cr;x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,w,h)}
+ const g=x.createLinearGradient(0,0,0,h);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,w,h)}
+/* repaint glass once the built-in pictures have decoded */
+let wrT=0;function wallReady(){clearTimeout(wrT);wrT=setTimeout(()=>{gcK='';setWp(wi)},60)}
 function srcFrom(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c);return{w,h,d:c.getContext('2d').getImageData(0,0,w,h).data}}
 function samp(S,u,v,c){let x=u*S.w-.5,y=v*S.h-.5;x=x<0?0:x>S.w-1?S.w-1:x;y=y<0?0:y>S.h-1?S.h-1:y;
  const x0=x|0,y0=y|0,x1=x0+1<S.w?x0+1:x0,y1=y0+1<S.h?y0+1:y0,fx=x-x0,fy=y-y0,d=S.d,w=S.w,
