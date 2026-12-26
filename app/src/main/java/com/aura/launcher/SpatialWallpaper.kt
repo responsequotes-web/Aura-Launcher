@@ -190,11 +190,11 @@ class SpatialWallpaper(private val activity: Activity, private val js: (String) 
         if (r != rotation) { rotation = r; baseX = gx; baseY = gy; tiltX = 0f; tiltY = 0f; lastTime = event.timestamp }
         val dt = ((event.timestamp - lastTime) / 1e9f).coerceIn(0f, 0.1f)
         lastTime = event.timestamp
-        val recentre = 1 - exp(-dt / 4f)      // follows how you are holding it
+        val recentre = 1 - exp(-dt / 6f)      // follows how you are holding it
         baseX += (gx - baseX) * recentre
         baseY += (gy - baseY) * recentre
-        val x = ((baseX - gx) / 0.3f).coerceIn(-1f, 1f)
-        val y = ((gy - baseY) / 0.3f).coerceIn(-1f, 1f)
+        val x = ((baseX - gx) / 0.22f).coerceIn(-1f, 1f)
+        val y = ((gy - baseY) / 0.22f).coerceIn(-1f, 1f)
         if (Math.abs(x - tiltX) + Math.abs(y - tiltY) > 0.002f) {
             tiltX = x
             tiltY = y

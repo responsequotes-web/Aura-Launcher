@@ -208,7 +208,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #fg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0;scale:1.1;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s,transform .8s var(--ease)}
 #os.spatial{perspective:1200px}
 #os.spatial[data-s=lock] #fg{opacity:1}
-#os.spatial[data-s=lock] #wall{scale:1.1}
+#os.spatial[data-s=lock] #wall,#os.spatial[data-s=home] #wall{scale:1.1}
 #os.spatial.front #ck{z-index:1}
 #os.drag #fg{transition:none}
 #os.peekup #fg{opacity:0;transition:none}
@@ -568,13 +568,13 @@ function loadReal(){let list=[];try{list=JSON.parse((NB.getAppsStyled?NB.getApps
 function iconCols(im){try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){const w=.15+(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/255*3;r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}if(!n)throw 0;r=r/n*.82|0;g=g/n*.82|0;b=b/n*.82|0;return[`rgb(${r},${g},${b})`,`rgb(${r*.5|0},${g*.5|0},${b*.5|0})`]}catch(e){return['#3a3a46','#16161c']}}
 if(NB)loadReal();
 /* ---------- 3D spatial wallpaper: per-pixel depth warp (depth map and gyro come from SpatialWallpaper.kt) ---------- */
-{const AMT=.035,PIVOT=.4;
+{const AMT=.07,PIVOT=.4;
  let asked='',data=null,token=0,tilting=false,weak=false,raf=0,last=0,tx=0,ty=0,x=0,y=0,vx=0,vy=0,layers=null,noGL=false;
  const nat=window.AuraNative&&AuraNative.spatial?AuraNative:null,wall=$('#wall'),fg=$('#fg');
  const bgc=document.createElement('canvas');bgc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;display:none';wall.insertBefore(bgc,wall.firstChild);
  const VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
  const FS=`precision mediump float;varying vec2 v;uniform sampler2D img,dep;uniform vec2 sc,tilt;uniform float front;uniform vec4 keep;
- void main(){vec2 uv=(v-.5)*sc+.5;float d=texture2D(dep,uv).r;vec2 q=clamp(uv-tilt*(d-${PIVOT})*${AMT},0.,1.);
+ void main(){vec2 uv=(v-.5)*sc+.5,q=uv;for(int i=0;i<3;i++)q=clamp(uv-tilt*(texture2D(dep,q).r-${PIVOT})*${AMT},0.,1.);
   vec3 c=texture2D(img,q).rgb;
   float s=v.y<.3?mix(.533,.133,v.y/.3):v.y<.55?.133:mix(.133,.667,(v.y-.55)/.45);
   float a=mix(1.,smoothstep(.35,.65,texture2D(dep,q).g),front);
@@ -612,7 +612,7 @@ if(NB)loadReal();
   const c=document.createElement('canvas');c.width=key.width;c.height=key.height;const g=c.getContext('2d');g.drawImage(depth,0,0,c.width,c.height);
   const near=document.createElement('canvas');near.width=c.width;near.height=c.height;const n=near.getContext('2d');
   for(const[dx,dy]of[[0,0],[5,0],[-5,0],[0,5],[0,-5]])n.drawImage(key,dx,dy);   /* a little wider than the branch: no ghost outline */
-  n.globalCompositeOperation='source-in';n.fillStyle='rgb(200,0,0)';n.fillRect(0,0,c.width,c.height);
+  n.globalCompositeOperation='source-in';n.fillStyle='rgb(175,0,0)';n.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='lighten';g.filter='blur(3px)';g.drawImage(near,0,0);g.filter='none';g.drawImage(key,0,0);return c}
  const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
  function upload(photo,depth){if(noGL)return;try{if(!layers)layers=[layer(bgc,0),layer(fg,1)];
@@ -633,15 +633,15 @@ if(NB)loadReal();
  const still=()=>{cancelAnimationFrame(raf);raf=last=tx=ty=x=y=vx=vy=0;wall.style.rotate='';draw()};
  window.auraTilt=(a,b)=>{if(!tilting)return;tx=a;ty=b;if(!raf)raf=requestAnimationFrame(step)};
  const show=()=>{const custom=wi>=WP.length&&wurl,ready=!!(custom&&data&&data.url===wurl),lock=os.dataset.s==='lock';
-  os.classList.toggle('spatial',ready);bgc.style.display=ready&&lock&&layers?'':'none';
-  const on=ready&&lock&&!cur&&!document.hidden;
+  os.classList.toggle('spatial',ready);const seen=lock||os.dataset.s==='home';bgc.style.display=ready&&seen&&layers?'':'none';
+  const on=ready&&seen&&!cur&&!document.hidden;
   if(on!==tilting){tilting=on;still();nat&&nat.spatialTilt(on)}
   if(nat&&custom&&!ready&&asked!==wurl){asked=wurl;nat.spatial(wurl,++token)}};
  /* if the subject would hide most of the time, keep the clock in front */
  const place=()=>{if(!data||os.dataset.s!=='lock')return;const o=os.getBoundingClientRect(),r=$('#time').getBoundingClientRect(),W=o.width,H=o.height,k=Math.max(W/data.w,H/data.h)*1.1,dw=data.w*k,dh=data.h*k;
   const c=document.createElement('canvas');c.width=40;c.height=12;const g=c.getContext('2d'),sx=40/r.width,sy=12/r.height;
   g.drawImage(data.depth,((W-dw)/2-(r.left-o.left))*sx,((H-dh)/2-(r.top-o.top))*sy,dw*sx,dh*sy);
-  const d=g.getImageData(0,0,40,12).data;let n=0;for(let i=1;i<d.length;i+=4)if(d[i]>127)n++;os.classList.toggle('front',n>480*.7)};
+  const d=g.getImageData(0,0,40,12).data;let n=0;for(let i=1;i<d.length;i+=4)if(d[i]>127)n++;os.classList.toggle('front',n>480*.55)};
  window.auraSpatial=async(t,map,found)=>{if(t!==token)return;const url=asked;try{const[photo,depth]=await Promise.all([load(url),load(map)]);
    if(t!==token)return;const map2=merge(depth,photo);upload(photo,map2);data={url,depth:map2,w:photo.width,h:photo.height};weak=!found;show();draw();setTimeout(place,80)}catch(e){}};
  new MutationObserver(()=>{show();draw();setTimeout(place,80);setTimeout(draw,900)}).observe(os,{attributes:true,attributeFilter:['data-s']});
