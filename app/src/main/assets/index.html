@@ -153,6 +153,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 /* ---------- edit mode: pick up / move apps, empty-area menu ---------- */
 #dim{position:absolute;inset:0;z-index:34;display:none;background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #os.editing #dim{display:block;animation:dimin .22s both}
+#os.editing:not(.qmenu) #dim{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 @keyframes dimin{from{opacity:0}}
 #dragl{position:absolute;inset:0;z-index:35;pointer-events:none}
 .app.gh{position:absolute;left:0;top:0;pointer-events:none;opacity:1!important;will-change:transform}
