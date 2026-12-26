@@ -12,10 +12,28 @@ android {
         versionCode 1
         versionName '1.0'
     }
+    androidResources { noCompress 'tflite' }
     buildTypes { release { minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
 }
+// The depth model (MiDaS v2.1 small, MIT licence) is fetched at build time instead of being kept in git.
+def depthModel = file('src/main/assets/midas.tflite')
+tasks.register('fetchDepthModel') {
+    doLast {
+        if (!depthModel.exists()) {
+            def tmp = new File(depthModel.path + '.tmp')
+            new URL('https://huggingface.co/litert-community/MiDaS-small/resolve/main/midas_small_256_fp16.tflite')
+                    .withInputStream { input -> tmp.withOutputStream { it << input } }
+            tmp.renameTo(depthModel)
+        }
+        def sha = java.security.MessageDigest.getInstance('SHA-256').digest(depthModel.bytes).encodeHex().toString()
+        println "depth model sha256 $sha size ${depthModel.length()}"
+    }
+}
+preBuild.dependsOn 'fetchDepthModel'
+
 dependencies {
+    implementation 'org.tensorflow:tensorflow-lite:2.16.1'
     implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
 }

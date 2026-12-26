@@ -608,10 +608,10 @@ if(NB)loadReal();
   const all=W*R;if(near<all*.25||hit<all*.02||hit>all*.65)return null;   /* not a plain sky with something in front */
   g.clearRect(0,0,W,H);g.putImageData(im,0,0);return c}
  /* depth map from Kotlin (red = depth, green = subject) plus the branch mask */
- function merge(depth,photo){const key=branches(photo);if(!key)return depth;
+ function merge(depth,photo,scene){const key=branches(photo);if(!key)return depth;
   const c=document.createElement('canvas');c.width=key.width;c.height=key.height;const g=c.getContext('2d');g.drawImage(depth,0,0,c.width,c.height);
   const near=document.createElement('canvas');near.width=c.width;near.height=c.height;const n=near.getContext('2d');
-  for(const[dx,dy]of[[0,0],[5,0],[-5,0],[0,5],[0,-5]])n.drawImage(key,dx,dy);   /* a little wider than the branch: no ghost outline */
+  if(!scene)for(const[dx,dy]of[[0,0],[5,0],[-5,0],[0,5],[0,-5]])n.drawImage(key,dx,dy);   /* a little wider than the branch: no ghost outline */
   n.globalCompositeOperation='source-in';n.fillStyle='rgb(175,0,0)';n.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='lighten';g.filter='blur(3px)';g.drawImage(near,0,0);g.filter='none';g.drawImage(key,0,0);return c}
  const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
@@ -642,8 +642,8 @@ if(NB)loadReal();
   const c=document.createElement('canvas');c.width=40;c.height=12;const g=c.getContext('2d'),sx=40/r.width,sy=12/r.height;
   g.drawImage(data.depth,((W-dw)/2-(r.left-o.left))*sx,((H-dh)/2-(r.top-o.top))*sy,dw*sx,dh*sy);
   const d=g.getImageData(0,0,40,12).data;let n=0;for(let i=1;i<d.length;i+=4)if(d[i]>127)n++;os.classList.toggle('front',n>480*.55)};
- window.auraSpatial=async(t,map,found)=>{if(t!==token)return;const url=asked;try{const[photo,depth]=await Promise.all([load(url),load(map)]);
-   if(t!==token)return;const map2=merge(depth,photo);upload(photo,map2);data={url,depth:map2,w:photo.width,h:photo.height};weak=!found;show();draw();setTimeout(place,80)}catch(e){}};
+ window.auraSpatial=async(t,map,found,scene)=>{if(t!==token)return;const url=asked;try{const[photo,depth]=await Promise.all([load(url),load(map)]);
+   if(t!==token)return;const map2=merge(depth,photo,scene);upload(photo,map2);data={url,depth:map2,w:photo.width,h:photo.height};weak=!found;show();draw();setTimeout(place,80)}catch(e){}};
  new MutationObserver(()=>{show();draw();setTimeout(place,80);setTimeout(draw,900)}).observe(os,{attributes:true,attributeFilter:['data-s']});
  new MutationObserver(show).observe(os,{attributes:true,attributeFilter:['class']});
  /* picking a wallpaper again retries a photo where no subject was found (e.g. the model was still downloading) */
