@@ -200,12 +200,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .abn{position:relative;margin-top:12px;border-radius:26px;overflow:hidden;aspect-ratio:3/2;background:#3a0f08}
 .abn img{width:100%;height:100%;object-fit:cover;display:block}
 .abn svg{position:absolute;left:14%;top:38%;width:72%;fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
-.adn{margin:18px 10px 4px;font:700 28px system-ui}
-.ai{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:18px}
-.ai div{border-left:3px solid #ff5a36;padding-left:9px;overflow-wrap:anywhere}
-.ai div.w{grid-column:1/-1}
-.ai small{display:block;font-size:12px;opacity:.55;margin-bottom:2px}
-.ai b{font:600 15px system-ui}
+.adn{margin:16px 6px 14px;font:700 26px system-ui;text-align:right}
+.ai{border-top:1px solid #ffffff1f;padding:12px 4px 4px;text-align:right}
+.ai div{margin:0 0 16px;font:600 15px/1.35 system-ui;overflow-wrap:anywhere}
+.ai small{font:400 11px system-ui;opacity:.55;margin-left:8px;white-space:nowrap}
+.ai div::after{content:"";display:inline-block;width:3px;height:11px;margin-left:6px;background:#ff3b30;border-radius:2px}
+.av{display:flex;justify-content:flex-end;align-items:center;gap:12px;width:100%;padding:8px 6px;border:0;background:none;color:#fff;text-align:right;font:600 16px system-ui;cursor:pointer}
+.av small{display:block;font:400 12px system-ui;opacity:.55}
+.av em{font:normal 24px system-ui;opacity:.5}
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
 .wf{position:absolute;inset:0}
@@ -854,10 +856,11 @@ function aboutPage(el,views,back){
  let d={};try{d=JSON.parse(NB.deviceInfo())}catch(e){}
  const bn=el('abn','<img src="about_banner.jpg" alt=""><svg viewBox="0 0 250 60" role="img" aria-label="auraOS 7"><g stroke-width="7"><circle cx="19" cy="34" r="13"/><path d="M32 21V47M45 21V34a12 12 0 0024 0V21M69 34V47M83 47V21M83 33Q84 21 98 21"/><circle cx="120" cy="34" r="13"/><path d="M133 21V47"/></g><g stroke-width="3.2"><ellipse cx="165" cy="30" rx="16" ry="19"/><path d="M206 15C199 9 188 11 188 20S208 30 208 40S194 53 186 45"/></g><path stroke-width="7" d="M222 14H244L230 48"/></svg>'),name=el('adn'),card=el('oc ai');
  name.textContent=d.model||'Aura phone';
- [['Processor',d.cpu,1],['Phone storage',d.storage],['RAM',d.ram],['Battery capacity',d.battery],['Android version',d.android],['Build number',d.build,1]].forEach(([k,val,wide])=>{
-  const c=el(wide?'w':'','<small></small><b></b>');c.querySelector('small').textContent=k;c.querySelector('b').textContent=val||'Unknown';card.appendChild(c)});
- const more=el('oc'),b=document.createElement('button');b.className='or';b.innerHTML='<span>All system info</span><em>›</em>';
- b.onclick=()=>{buzz();try{NB.openSys('android.settings.DEVICE_INFO_SETTINGS')}catch(e){}};more.appendChild(b);
+ card.className='ai';
+ [['Device name',d.model],['Processor',d.cpu],['RAM',d.ram],['Phone storage',d.storage],['Battery capacity',d.battery],['Android version',d.android],['Build number',d.build]].forEach(([k,val])=>{
+  const c=el('','<span></span><small></small>');c.querySelector('small').textContent=k;c.querySelector('span').textContent=val||'Unknown';card.appendChild(c)});
+ const more=document.createElement('button');more.className='av';more.innerHTML='<span>Version<small>Model, software version and more</small></span><em>›</em>';
+ more.onclick=()=>{buzz();try{NB.openSys('android.settings.DEVICE_INFO_SETTINGS')}catch(e){}};
  v.append(h,bn,name,card,more);views.about=v}
 function originSet(w,ac,parts){
  const el=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
