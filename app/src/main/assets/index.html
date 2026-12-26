@@ -573,11 +573,12 @@ if(NB)loadReal();
  const nat=window.AuraNative&&AuraNative.spatial?AuraNative:null,wall=$('#wall'),fg=$('#fg');
  const bgc=document.createElement('canvas');bgc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;display:none';wall.insertBefore(bgc,wall.firstChild);
  const VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
- const FS=`precision mediump float;varying vec2 v;uniform sampler2D img,dep;uniform vec2 sc,tilt;uniform float front;
+ const FS=`precision mediump float;varying vec2 v;uniform sampler2D img,dep;uniform vec2 sc,tilt;uniform float front;uniform vec4 keep;
  void main(){vec2 uv=(v-.5)*sc+.5;float d=texture2D(dep,uv).r;vec2 q=clamp(uv-tilt*(d-${PIVOT})*${AMT},0.,1.);
   vec3 c=texture2D(img,q).rgb;
   float s=v.y<.3?mix(.533,.133,v.y/.3):v.y<.55?.133:mix(.133,.667,(v.y-.55)/.45);
   float a=mix(1.,smoothstep(.35,.65,texture2D(dep,q).g),front);
+  if(front>.5&&v.x>keep.x&&v.y>keep.y&&v.x<keep.z&&v.y<keep.w)a=0.;   /* the date stays readable */
   gl_FragColor=vec4(c*(1.-s)*a,a);}`;
  /* one small GL layer; front=1 keeps only the subject, so it can pass in front of the clock */
  function layer(cv,front){const gl=cv.getContext('webgl',{alpha:!!front,antialias:false,depth:false,powerPreference:'low-power'});if(!gl)throw 0;
@@ -589,7 +590,30 @@ if(NB)loadReal();
   [0,1].forEach(i=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
    [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(a=>gl.texParameteri(gl.TEXTURE_2D,a[0],a[1]))});
   cv.addEventListener('webglcontextlost',()=>{layers=null;noGL=true;data=null;asked='';show()});
-  return{cv,gl,sc:U('sc'),tilt:U('tilt')}}
+  return{cv,gl,sc:U('sc'),tilt:U('tilt'),keep:U('keep')}}
+ /* ML Kit misses thin branches and blossoms. Against a plain sky, anything darker than the sky or of another colour
+    counts as foreground too (top part only, where the clock is), so it passes in front of the digits. */
+ function branches(photo){const s=Math.min(1,768/Math.max(photo.width,photo.height)),W=Math.round(photo.width*s),H=Math.round(photo.height*s),R=Math.round(H*.5);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(photo,0,0,W,H);
+  const im=g.getImageData(0,0,W,R),p=im.data,bins=new Map();
+  for(let i=0;i<p.length;i+=16){const k=(p[i]>>5)<<6|(p[i+1]>>5)<<3|p[i+2]>>5,b=bins.get(k)||[0,0,0,0];b[0]++;b[1]+=p[i];b[2]+=p[i+1];b[3]+=p[i+2];bins.set(k,b)}
+  const top=[...bins.values()].sort((a,b)=>b[0]-a[0])[0];let sky=[top[1]/top[0],top[2]/top[0],top[3]/top[0]],near=0,hit=0;
+  const ramp=(v,a,b)=>Math.min(1,Math.max(0,(v-a)/(b-a)));
+  for(let y=0;y<R;y++){const sum=[0,0,0];let n=0,fade=1-ramp(y/H,.4,.5);
+   for(let x=0;x<W;x++){const i=(y*W+x)*4,dr=p[i]-sky[0],dg=p[i+1]-sky[1],db=p[i+2]-sky[2],l=.3*dr+.59*dg+.11*db,chroma=Math.hypot(dr-l,dg-l,db-l);
+    if(Math.hypot(dr,dg,db)<34){sum[0]+=p[i];sum[1]+=p[i+1];sum[2]+=p[i+2];n++;near++}
+    const a=Math.max(ramp(-l,24,48),ramp(chroma,28,52));if(a>.5)hit++;
+    p[i]=p[i+2]=0;p[i+1]=255;p[i+3]=a*fade*255}
+   if(n>W*.1)sky=sky.map((v,k)=>v*.8+sum[k]/n*.2)}   /* follow a gradient sky */
+  const all=W*R;if(near<all*.25||hit<all*.02||hit>all*.65)return null;   /* not a plain sky with something in front */
+  g.clearRect(0,0,W,H);g.putImageData(im,0,0);return c}
+ /* depth map from Kotlin (red = depth, green = subject) plus the branch mask */
+ function merge(depth,photo){const key=branches(photo);if(!key)return depth;
+  const c=document.createElement('canvas');c.width=key.width;c.height=key.height;const g=c.getContext('2d');g.drawImage(depth,0,0,c.width,c.height);
+  const near=document.createElement('canvas');near.width=c.width;near.height=c.height;const n=near.getContext('2d');
+  for(const[dx,dy]of[[0,0],[5,0],[-5,0],[0,5],[0,-5]])n.drawImage(key,dx,dy);   /* a little wider than the branch: no ghost outline */
+  n.globalCompositeOperation='source-in';n.fillStyle='rgb(200,0,0)';n.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation='lighten';g.filter='blur(3px)';g.drawImage(near,0,0);g.filter='none';g.drawImage(key,0,0);return c}
  const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
  function upload(photo,depth){if(noGL)return;try{if(!layers)layers=[layer(bgc,0),layer(fg,1)];
    const s=Math.min(1,1024/Math.max(photo.width,photo.height)),c=document.createElement('canvas');c.width=Math.round(photo.width*s);c.height=Math.round(photo.height*s);c.getContext('2d').drawImage(photo,0,0,c.width,c.height);
@@ -600,7 +624,8 @@ if(NB)loadReal();
  function draw(){if(!data)return;
   if(!layers){const m=Math.min(1,Math.hypot(x,y));wall.style.rotate=m>.002?`${-y/m} ${x/m} 0 ${m*4}deg`:'';return}   /* no WebGL: 3D tilt */
   const q=Math.min(devicePixelRatio||1,1.25),W=os.clientWidth,H=os.clientHeight,w=Math.round(W*q),h=Math.round(H*q),ar=W/H,ia=data.w/data.h,sx=ia>ar?ar/ia:1,sy=ia>ar?1:ia/ar;
-  layers.forEach(l=>{if(l.cv.width!==w||l.cv.height!==h){l.cv.width=w;l.cv.height=h}l.gl.viewport(0,0,w,h);l.gl.uniform2f(l.sc,sx,sy);l.gl.uniform2f(l.tilt,x,-y);l.gl.drawArrays(l.gl.TRIANGLES,0,3)})}
+  const f=fg.getBoundingClientRect(),d=$('#date').getBoundingClientRect(),keep=[(d.left-f.left)/f.width,(d.top-f.top)/f.height,(d.right-f.left)/f.width,(d.bottom-f.top)/f.height];
+  layers.forEach(l=>{l.gl.uniform4fv(l.keep,keep);if(l.cv.width!==w||l.cv.height!==h){l.cv.width=w;l.cv.height=h}l.gl.viewport(0,0,w,h);l.gl.uniform2f(l.sc,sx,sy);l.gl.uniform2f(l.tilt,x,-y);l.gl.drawArrays(l.gl.TRIANGLES,0,3)})}
  /* critically damped spring towards the latest sensor tilt; the loop sleeps once it has settled */
  function step(now){const dt=Math.min(.033,last?(now-last)/1000:.016);last=now;const K=140,D=2*Math.sqrt(K);
   vx+=(K*(tx-x)-D*vx)*dt;vy+=(K*(ty-y)-D*vy)*dt;x+=vx*dt;y+=vy*dt;draw();
@@ -616,10 +641,10 @@ if(NB)loadReal();
  const place=()=>{if(!data||os.dataset.s!=='lock')return;const o=os.getBoundingClientRect(),r=$('#time').getBoundingClientRect(),W=o.width,H=o.height,k=Math.max(W/data.w,H/data.h)*1.1,dw=data.w*k,dh=data.h*k;
   const c=document.createElement('canvas');c.width=40;c.height=12;const g=c.getContext('2d'),sx=40/r.width,sy=12/r.height;
   g.drawImage(data.depth,((W-dw)/2-(r.left-o.left))*sx,((H-dh)/2-(r.top-o.top))*sy,dw*sx,dh*sy);
-  const d=g.getImageData(0,0,40,12).data;let n=0;for(let i=1;i<d.length;i+=4)if(d[i]>127)n++;os.classList.toggle('front',n>480*.45)};
+  const d=g.getImageData(0,0,40,12).data;let n=0;for(let i=1;i<d.length;i+=4)if(d[i]>127)n++;os.classList.toggle('front',n>480*.7)};
  window.auraSpatial=async(t,map,found)=>{if(t!==token)return;const url=asked;try{const[photo,depth]=await Promise.all([load(url),load(map)]);
-   if(t!==token)return;upload(photo,depth);data={url,depth,w:photo.width,h:photo.height};weak=!found;show();draw();setTimeout(place,80)}catch(e){}};
- new MutationObserver(()=>{show();draw();setTimeout(place,80)}).observe(os,{attributes:true,attributeFilter:['data-s']});
+   if(t!==token)return;const map2=merge(depth,photo);upload(photo,map2);data={url,depth:map2,w:photo.width,h:photo.height};weak=!found;show();draw();setTimeout(place,80)}catch(e){}};
+ new MutationObserver(()=>{show();draw();setTimeout(place,80);setTimeout(draw,900)}).observe(os,{attributes:true,attributeFilter:['data-s']});
  new MutationObserver(show).observe(os,{attributes:true,attributeFilter:['class']});
  /* picking a wallpaper again retries a photo where no subject was found (e.g. the model was still downloading) */
  window._spatial=()=>{if(weak){weak=false;asked='';data=null}show()};
