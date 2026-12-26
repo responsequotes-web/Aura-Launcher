@@ -43,7 +43,7 @@ class SpatialWallpaper(private val activity: Activity, private val js: (String) 
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
                 var sample = 1
-                while (max(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+                while (max(bounds.outWidth, bounds.outHeight) / sample > 1280) sample *= 2
                 val photo = BitmapFactory.decodeByteArray(raw, 0, raw.size,
                     BitmapFactory.Options().apply { inSampleSize = sample })
                     ?: return@execute fail(token, "Could not read the photo")
@@ -57,19 +57,21 @@ class SpatialWallpaper(private val activity: Activity, private val js: (String) 
                             else if (split(photo, mask, key)) deliver(key, token)
                             else fail(token, "No clear subject, so this photo stays flat")
                         } catch (t: Throwable) {
-                            fail(token, "Could not build the 3D wallpaper")
+                            fail(token, "Could not build the 3D wallpaper: ${why(t)}")
                         }
                         segmenter.close()
                     }
-                    .addOnFailureListener(io) {
-                        fail(token, "3D model not ready. Check internet and Google Play services, then pick the photo again")
+                    .addOnFailureListener(io) { e ->
+                        fail(token, "3D cutout failed: ${why(e)}")
                         segmenter.close()
                     }
             } catch (t: Throwable) {
-                fail(token, "Could not build the 3D wallpaper")
+                fail(token, "Could not build the 3D wallpaper: ${why(t)}")
             }
         }
     }
+
+    private fun why(t: Throwable) = "${t.javaClass.simpleName} ${t.message ?: ""}".take(120)
 
     private fun split(photo: Bitmap, mask: FloatBuffer, key: String): Boolean {
         val w = photo.width
@@ -77,6 +79,7 @@ class SpatialWallpaper(private val activity: Activity, private val js: (String) 
         val px = IntArray(w * h)
         photo.getPixels(px, 0, w, 0, 0, w, h)
         mask.rewind()
+        check(mask.remaining() >= w * h) { "mask ${mask.remaining()} for ${w}x$h" }
 
         // crisp but anti-aliased edge: faint, uncertain areas are dropped so they never show as smudges
         val alpha = IntArray(w * h)
