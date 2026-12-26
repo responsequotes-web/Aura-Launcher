@@ -519,7 +519,7 @@ function closePick(){const p=pk;if(!p)return;hidePMenu();
  if(p.moved||!p.t.isConnected){endEdit();renderHome();return}
  const a=p.gh.animate([{transform:p.gh.style.transform},{transform:`translate3d(${p.r.left}px,${p.r.top}px,0) scale(1)`}],{duration:140,fill:'forwards'});a.onfinish=a.oncancel=()=>{if(pk===p)endEdit()};os.classList.remove('editing')}
 function pkMove(e){const p=pk;if(!p.moved&&Math.hypot(e.clientX-sx,e.clientY-sy)<8)return;
- if(!p.moved){p.moved=true;hidePMenu();p.gh.style.transition='none'}
+ if(!p.moved){p.moved=true;hidePMenu();p.gh.style.transition='none';os.classList.remove('editing')}
  if(p.src==='drawer')return;p.px=e.clientX-p.ox;p.py=e.clientY-p.oy;
  if(!p.raf)p.raf=requestAnimationFrame(()=>{p.raf=0;if(pk!==p)return;p.gh.style.transform=`translate3d(${p.px-p.w/2}px,${p.py-p.h/2}px,0) scale(1.12)`;dockHover(p)})}
 function dockHover(p){const dk=$('#dock'),r=p.dr||(p.dr=dk.getBoundingClientRect()),inside=p.py>r.top-40&&p.py<r.bottom+40&&p.px>r.left-24&&p.px<r.right+24;
