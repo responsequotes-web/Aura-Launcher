@@ -565,10 +565,20 @@ const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w)
 const cover=(x,im,w,h)=>{const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.max(w/iw,h/ih);x.drawImage(im,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k)};
 const shade=(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,w,h)};
 function bakeCut(){cutImg=null;if(!cutRaw){applyDepth();return}const im=new Image();im.onload=()=>{cutImg=im;bakeScene()};im.onerror=applyDepth;im.src=cutRaw}
+/* the cutout model returns faint, half-selected patches; on screen they turn into smudges. Keep only solid shapes, with crisp edges */
+function cleanCut(x,w,h){const im=x.getImageData(0,0,w,h),d=im.data,st=4,gw=Math.ceil(w/st),gh=Math.ceil(h/st),a=new Uint8Array(gw*gh),id=new Int32Array(gw*gh),keep=[false];
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)a[j*gw+i]=d[(Math.min(h-1,j*st)*w+Math.min(w-1,i*st))*4+3];
+ for(let s0=0,n=0;s0<a.length;s0++){if(id[s0]||a[s0]<128)continue;const q=[s0];id[s0]=++n;let solid=0;
+  for(let k=0;k<q.length;k++){const c=q[k];if(a[c]>220)solid++;const cx=c%gw;[cx?c-1:-1,cx<gw-1?c+1:-1,c-gw,c+gw].forEach(m=>{if(m>=0&&m<a.length&&!id[m]&&a[m]>=128){id[m]=n;q.push(m)}})}
+  keep[n]=q.length>a.length*.006&&solid>q.length*.7}
+ for(let y=0;y<h;y++)for(let X=0;X<w;X++){const o=(y*w+X)*4+3;if(!d[o])continue;const i=X/st|0,j=y/st|0;let ok=false;
+  for(let v=-1;v<2&&!ok;v++)for(let u=-1;u<2;u++){const gi=i+u,gj=j+v;if(gi>=0&&gj>=0&&gi<gw&&gj<gh&&keep[id[gj*gw+gi]]){ok=true;break}}
+  d[o]=ok?Math.max(0,Math.min(255,(d[o]-110)*255/90)):0}
+ x.putImageData(im,0,0)}
 function bakeScene(){const src=imgOf(cutFor),W=os.clientWidth,H=os.clientHeight;if(!cutImg||!W||!H)return;
  if(!src||!src.complete||!src.naturalWidth){setTimeout(bakeScene,200);return}
  try{const q=Math.min(devicePixelRatio||1,1.6),w=Math.round(W*q),h=Math.round(H*q),n=++bakeN;
-  const cut=mkc(w,h),cx=cut.getContext('2d');cover(cx,cutImg,w,h);
+  const cut=mkc(w,h),cx=cut.getContext('2d');cover(cx,cutImg,w,h);cleanCut(cx,w,h);
   /* background without the subject, holes filled from ever-coarser copies, so parallax never shows a double */
   const hole=mkc(w,h),hx=hole.getContext('2d');cover(hx,src,w,h);hx.globalCompositeOperation='destination-out';const g=3*q;
   for(let i=0;i<8;i++){const a=i*Math.PI/4;hx.drawImage(cut,Math.cos(a)*g,Math.sin(a)*g)}
@@ -576,7 +586,7 @@ function bakeScene(){const src=imgOf(cutFor),W=os.clientWidth,H=os.clientHeight;
   let prev=hole;const lv=[];for(let i=0;i<8;i++){const c=mkc(Math.ceil(prev.width/2),Math.ceil(prev.height/2));c.getContext('2d').drawImage(prev,0,0,c.width,c.height);lv.push(c);prev=c}
   lv.forEach(c=>{for(let i=0;i<3;i++)bx.drawImage(c,0,0,w,h)});bx.fillStyle='#111';bx.fillRect(0,0,w,h);bx.globalCompositeOperation='source-over';shade(bx,w,h);
   /* soft shadow, offset downward */
-  const sh=mkc(w,h),sx=sh.getContext('2d');sx.shadowColor='rgba(0,0,0,.22)';sx.shadowBlur=18*q;sx.shadowOffsetX=w*2;sx.shadowOffsetY=14*q;sx.drawImage(cut,-w*2,0);
+  const sh=mkc(w,h),sx=sh.getContext('2d');sx.shadowColor='rgba(0,0,0,.12)';sx.shadowBlur=18*q;sx.shadowOffsetX=w*2;sx.shadowOffsetY=14*q;sx.drawImage(cut,-w*2,0);
   /* edge light, one side each */
   const rim=d=>{const c=mkc(w,h),x=c.getContext('2d');x.drawImage(cut,0,0);x.globalCompositeOperation='destination-out';x.drawImage(cut,d*3*q,2*q);x.globalCompositeOperation='source-in';x.fillStyle='rgba(255,255,255,.75)';x.fillRect(0,0,w,h);return c};
   const top=mkc(w,h),tx=top.getContext('2d');tx.drawImage(cut,0,0);tx.globalCompositeOperation='source-atop';shade(tx,w,h);
@@ -616,10 +626,10 @@ window.auraCutout=importCut;window.auraCutoutFail=m=>{cutBusy=false;cutErr=m||'f
 const hist=[[0,0],[0,0],[0,0]];let tiltOn=false,tiltT=0,busyUntil=0;
 window.auraTilt=(x,y)=>{if(!tiltOn)return;const s=os.dataset.s,k=s==='home'?.5:1;hist.shift();hist.push([x*k,y*k]);
  const [bx,by]=hist[2],[fx,fy]=s==='home'?hist[0]:hist[2],px=(v,n)=>(v*n).toFixed(2)+'px',wall=$('#wall');
- wall.style.translate=`${px(-bx,8)} ${px(-by,8)}`;const a=Math.hypot(bx,by);wall.style.rotate=a>.001?`${(-by/a).toFixed(3)} ${(bx/a).toFixed(3)} 0 ${(Math.min(1,a)*1).toFixed(2)}deg`:'';
+ wall.style.translate=`${px(-bx,4)} ${px(-by,4)}`;const a=Math.hypot(bx,by);wall.style.rotate=a>.001?`${(-by/a).toFixed(3)} ${(bx/a).toFixed(3)} 0 ${(Math.min(1,a)*1).toFixed(2)}deg`:'';
  $('#ck').style.translate=`${px(fx,3)} ${px(fy,3)}`;
- ['#dl','#ds','#drl','#drr','#dh'].forEach(i=>$(i).style.translate=`${px(fx,7)} ${px(fy,7)}`);
- $('#drl').style.opacity=s==='lock'?(Math.max(0,fx)*.25).toFixed(2):0;$('#drr').style.opacity=s==='lock'?(Math.max(0,-fx)*.25).toFixed(2):0};
+ ['#dl','#ds','#drl','#drr','#dh'].forEach(i=>$(i).style.translate=`${px(fx,3)} ${px(fy,3)}`);
+ $('#drl').style.opacity=$('#drr').style.opacity=0};
 function tiltSync(){const s=os.dataset.s,on=depthOn&&!document.hidden&&!cur&&(s==='lock'||s==='home')&&performance.now()>=busyUntil;
  os.classList.toggle('spatial',depthOn&&(s==='lock'||s==='home'));
  if(on===tiltOn)return;tiltOn=on;try{NB&&NB.tilt&&NB.tilt(on)}catch(e){}}
