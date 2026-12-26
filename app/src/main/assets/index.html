@@ -471,22 +471,27 @@ const dockIds=()=>(LS.dock||DEF.dock).filter(id=>REG.has(id));
 const homeIds=()=>{const d=dockIds();return(LS.home||DEF.home).filter(id=>REG.has(id)&&!d.includes(id))};
 const onHome=id=>dockIds().includes(id)||homeIds().includes(id);
 function mat(){if(!LS.home)LS.home=homeIds();if(!LS.dock)LS.dock=dockIds()}
+/* home grid: icons only ever sit in cells */
+function gridDim(){const g=$('#grid'),gw=g.clientWidth,gh=g.clientHeight,t=g.querySelector('.app'),
+ cols=+getComputedStyle(g).getPropertyValue('--cols')||4,reg=Math.min(gw,860),cw=reg/cols,th=t&&t.offsetHeight||90;
+ return{gw,gh,cols,cw,th,ox:(gw-reg)/2,rows:Math.max(1,Math.floor((gh-4)/th))}}
+/* centre of the free cell closest to x,y (null when the page is full) */
+function nearCell(d,x,y,used){let best=null,bd=1e12;
+ for(let r=0;r<d.rows;r++)for(let c=0;c<d.cols;c++){if(used.has(c+','+r))continue;const X=d.ox+(c+.5)*d.cw,Y=4+(r+.5)*d.th,D=(X-x)**2+(Y-y)**2;if(D<bd){bd=D;best=[X,Y,c+','+r]}}
+ return best}
 function placeHome(){
- const g=$('#grid'),gw=g.clientWidth,gh=g.clientHeight,ts=$$('#grid .app');if(!gw||!gh||!ts.length)return;
- const cols=+getComputedStyle(g).getPropertyValue('--cols')||4,reg=Math.min(gw,860),cw=reg/cols,ox=(gw-reg)/2;
- ts.forEach(t=>t.style.width=cw+'px');const th=ts[0].offsetHeight||90;if(gh<th*1.5)return;
- const rows=Math.max(1,Math.floor((gh-4)/th)),occ=[];let dirty=false;
- ts.forEach(t=>{const q=LS.pos[idOf(t._a)];if(q)occ.push([q[0]*gw,q[1]*gh])});
- ts.forEach(t=>{const id=idOf(t._a);let q=LS.pos[id];
-  if(!q){let f=null;for(let r=0;r<rows&&!f;r++)for(let c=0;c<cols;c++){const x=ox+(c+.5)*cw,y=4+(r+.5)*th;if(!occ.some(o=>Math.abs(o[0]-x)<cw*.7&&Math.abs(o[1]-y)<th*.7)){f=[x,y];break}}
-   if(!f){t.style.display='none';return}t.style.display='';q=[f[0]/gw,f[1]/gh];LS.pos[id]=q;occ.push(f);dirty=true}
-  t.style.display='';t.style.left=Math.max(0,Math.min(gw-cw,q[0]*gw-cw/2))+'px';t.style.top=Math.max(0,Math.min(gh-th,q[1]*gh-th/2))+'px'});
+ const g=$('#grid'),ts=$$('#grid .app');if(!g.clientWidth||!g.clientHeight||!ts.length)return;
+ ts.forEach(t=>t.style.width=gridDim().cw+'px');const d=gridDim();if(d.gh<d.th*1.5)return;
+ const used=new Set();let dirty=false;
+ /* placed icons claim their cells first, new ones fill the gaps */
+ [...ts.filter(t=>LS.pos[idOf(t._a)]),...ts.filter(t=>!LS.pos[idOf(t._a)])].forEach(t=>{const id=idOf(t._a),q=LS.pos[id],f=nearCell(d,q?q[0]*d.gw:0,q?q[1]*d.gh:0,used);
+  if(!f){t.style.display='none';return}used.add(f[2]);
+  if(!q){LS.pos[id]=[f[0]/d.gw,f[1]/d.gh];dirty=true}
+  t.style.display='';t.style.left=(f[0]-d.cw/2)+'px';t.style.top=(f[1]-d.th/2)+'px'});
  if(dirty)saveLS();glassIcons()}
-function freeSpot(cx,cy,skip){const g=$('#grid'),gw=g.clientWidth,gh=g.clientHeight,ts=$$('#grid .app'),t0=ts[0],cw=t0?t0.offsetWidth:80,th=t0?t0.offsetHeight:90;
- const others=ts.filter(t=>idOf(t._a)!==skip&&t.style.display!=='none').map(t=>{const q=LS.pos[idOf(t._a)];return q?[q[0]*gw,q[1]*gh]:null}).filter(Boolean);
- const cl=(x,y)=>[Math.max(cw/2,Math.min(gw-cw/2,x)),Math.max(th/2,Math.min(gh-th/2,y))],ok=q=>!others.some(o=>Math.abs(o[0]-q[0])<cw*.7&&Math.abs(o[1]-q[1])<th*.7);
- let b=cl(cx,cy);if(ok(b))return b;const cand=[];for(let dy=-5;dy<=5;dy++)for(let dx=-6;dx<=6;dx++)cand.push([dx*cw*.5,dy*th*.5]);
- cand.sort((m,n)=>Math.hypot(m[0],m[1])-Math.hypot(n[0],n[1]));for(const c of cand){const q=cl(cx+c[0],cy+c[1]);if(ok(q))return q}return b}
+function freeSpot(cx,cy,skip){const d=gridDim(),used=new Set();
+ $$('#grid .app').forEach(t=>{if(idOf(t._a)===skip||t.style.display==='none')return;used.add(Math.round((t.offsetLeft-d.ox)/d.cw)+','+Math.round((t.offsetTop-4)/d.th))});
+ return nearCell(d,cx,cy,used)||[cx,cy]}
 function flip(box,fn){const ts=[...box.children],b=ts.map(e=>e.style.display==='none'?NaN:e.getBoundingClientRect().left);fn();
  [...box.children].forEach(e=>{const i=ts.indexOf(e);if(i<0||isNaN(b[i])||e.style.display==='none')return;const d=b[i]-e.getBoundingClientRect().left;if(d)e.animate([{transform:`translateX(${d}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1)'})})}
 const maxDock=()=>{const dk=$('#dock'),t=dk.querySelector('.app');return Math.max(4,Math.min(6,Math.floor((dk.clientWidth-28)/((t?t.offsetWidth:70)||70))))};
