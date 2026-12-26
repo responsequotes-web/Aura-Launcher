@@ -145,6 +145,24 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #os.peekup #wall{transform:scale(1.06);transition:none}
 #os.peekup #ck,#os.peekup #nt,#os.peekup #orb,#os.peekup .sc,#os.peekup #hint{opacity:0;transition:none}
 /* ---------- depth wallpaper layers ---------- */
+/* ---------- stretched icons and folders ---------- */
+.ic.big{transition:width .26s var(--ease),height .26s var(--ease),transform .2s}
+.ic.big.live{transition:none}
+.ic.big{background:linear-gradient(160deg,#ffffff40,#2a1e2466 35%,#2a1e2466 75%,#ffffff2e);box-shadow:inset 0 0 0 1px #ffffff59,0 7px 14px -6px #0006!important}
+.ic.big:not(.fold) svg,.ic.big:not(.fold) img{width:calc(var(--m)*.6);height:calc(var(--m)*.6)}
+.ic.big:not(.fold) .lt{font-size:calc(var(--m)*.46)}
+.ic.big.full:not(.fold) img{width:100%;height:100%;border-radius:0;object-fit:cover}
+.rsz{position:absolute;width:30px;height:30px;border-bottom:6px solid #fff;border-right:6px solid #fff;border-radius:0 0 22px 0;pointer-events:auto;touch-action:none;filter:drop-shadow(0 2px 4px #0008)}
+.rsz::after{content:"";position:absolute;inset:-6px -18px -18px -6px}
+.ic .fc{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;padding:6%;box-sizing:border-box}
+.ic.fold .ic{box-shadow:none}
+.ic.big.fold{grid-template-columns:var(--fc);place-items:center}
+.fc .ic,.ic .fb{border-radius:30%}
+#fov{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0007;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#fov.on{display:flex}
+#fov .fp{display:grid;grid-template-columns:repeat(3,calc(var(--is) + 30px));justify-items:center;gap:6px;padding:18px;border-radius:36px;background:#ffffff1f;max-height:70%;overflow-y:auto;touch-action:pan-y}
+#fov .app{opacity:1;transform:none;width:100%}
+#fov .app.rm .ic{outline:2px solid #ff6b61}
 /* ---------- edit mode: pick up / move apps, empty-area menu ---------- */
 #dim{position:absolute;inset:0;z-index:34;display:none;background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #os.editing #dim{display:block;animation:dimin .22s both}
@@ -437,7 +455,7 @@ let giT=0;
 function glassIcons(){if(!GS||giT)return;giT=requestAnimationFrame(()=>{giT=0;
  const W=os.clientWidth,H=os.clientHeight,reg={x:0,y:0,w:W,h:H},t0=performance.now();let more=false;
  for(const t of $$('#grid .app,#dock .app')){if(t.style.display==='none'||t.classList.contains('ph'))continue;const ic=t.firstChild;if(!ic)continue;
-  const r=layoutRect(ic);if(r.width<8)continue;const key=[r.left,r.top,r.width,GS.n,W,H].join();if(ic._gk===key)continue;
+  const r=layoutRect(ic);if(r.width<8)continue;if(ic.classList.contains('big')){ic.style.backgroundImage='';ic._gk='';continue}const key=[r.left,r.top,r.width,GS.n,W,H].join();if(ic._gk===key)continue;
   if(performance.now()-t0>9){more=true;break}
   ic.style.backgroundImage=`url(${tileGlass(r,GS,reg,1.06,W/2,H/2)})`;ic._gk=key}
  if(more)glassIcons()})}
@@ -447,6 +465,7 @@ let lvR=0,lvEnd=0,lvHeld=false;
 function liveFrame(){lvR=0;
  if(GS&&!cur){const W=os.clientWidth,H=os.clientHeight,reg={x:0,y:0,w:W,h:H},t0=performance.now();
   for(const t of [...$$('#dragl .app'),...$$('#grid .app,#dock .app')]){const ic=t.firstChild;if(!ic||t.style.visibility==='hidden'||t.style.display==='none')continue;
+   if(ic.classList.contains('big')){if(ic._gk){ic.style.backgroundImage='';ic._gk=''}continue}
    const r=ic.getBoundingClientRect();if(r.width<8||r.right<0||r.left>W)continue;
    const key=[Math.round(r.left),Math.round(r.top),Math.round(r.width),GS.n,W,H].join();if(ic._gk===key)continue;
    ic.style.backgroundImage=`url(${tileGlass(r,GS,reg,1.06,W/2,H/2)})`;ic._gk=key;
@@ -472,8 +491,8 @@ try{const j=JSON.parse(kvGet('aura-l2')||'null');if(j&&typeof j==='object')Objec
 const saveLS=()=>kvSet('aura-l2',JSON.stringify(LS));
 function defaults(){const web=apps.map(x=>idOf(third(x)));DEF.dock=NB?natDock:D.map(idOf);DEF.home=[...(NB?natHome:A.map(idOf)),...web]}
 const dockIds=()=>(LS.dock||DEF.dock).filter(id=>REG.has(id));
-const homeIds=()=>{const d=dockIds();return(LS.home||DEF.home).filter(id=>REG.has(id)&&!d.includes(id))};
-const onHome=id=>dockIds().includes(id)||homeIds().includes(id);
+const homeIds=()=>{const d=dockIds();const inF=Object.values(LS.folders||{}).flat();return(LS.home||DEF.home).filter(id=>REG.has(id)&&!d.includes(id)&&!inF.includes(id))};
+const onHome=id=>Object.values(LS.folders||{}).flat().includes(id)||dockIds().includes(id)||homeIds().includes(id);
 function mat(){if(!LS.home)LS.home=homeIds();if(!LS.dock)LS.dock=dockIds()}
 /* home grid: icons only ever sit in cells */
 function gridDim(){const g=$('#grid'),gw=g.clientWidth,gh=g.clientHeight,t=g.querySelector('.app'),
@@ -506,7 +525,7 @@ function delWeb(a){const i=apps.findIndex(x=>x.n===a[0]&&x.u===a[4]);if(i>-1)app
 function startPick(t,e){
  const src=t.closest('#dock')?'dock':t.closest('#drawer')?'drawer':'home',a=t._a,id=idOf(a),items=[];
  if(src==='drawer'){if(!onHome(id))items.push(['Add to home',()=>{addHome(id);renderHome()}])}else items.push(['Remove from home',()=>{removeHome(id);renderHome()}]);
- if(a[5]){items.push(['App info',()=>NB.appInfo&&NB.appInfo(a[5])]);items.push(['Uninstall',()=>NB.uninstall(a[5]),1])}
+ if(a[5]&&!a.fold){items.push(['App info',()=>NB.appInfo&&NB.appInfo(a[5])]);items.push(['Uninstall',()=>NB.uninstall(a[5]),1])}
  if(a[4])items.push(['Delete app',()=>delWeb(a),1]);
  if(!items.length)return;
  const r=t.getBoundingClientRect(),gh=t.cloneNode(true);gh.className='app gh';gh.style.cssText=`width:${r.width}px;height:${r.height}px;transform:translate3d(${r.left}px,${r.top}px,0);transition:transform .18s cubic-bezier(.2,.9,.3,1.4)`;
@@ -1306,5 +1325,6 @@ pollMedia();
 let setupDone=false;try{setupDone=localStorage.getItem('aura-setup')==='1'}catch(e){}
 if(!setupDone||location.hash==='#setup')runSetup();
 </script>
+<script src="homeplus.js"></script>
 </body>
 </html>
