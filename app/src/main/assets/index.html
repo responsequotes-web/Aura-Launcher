@@ -437,6 +437,20 @@ function glassIcons(){if(!GS||giT)return;giT=requestAnimationFrame(()=>{giT=0;
   if(performance.now()-t0>9){more=true;break}
   ic.style.backgroundImage=`url(${tileGlass(r,GS,reg,1.06,W/2,H/2)})`;ic._gk=key}
  if(more)glassIcons()})}
+/* live glass: while a finger is down (and briefly after), tiles that move are re-refracted every frame.
+   The dragged icon goes first; others share a small time budget. Stops by itself, so idle costs nothing. */
+let lvR=0,lvEnd=0,lvHeld=false;
+function liveFrame(){lvR=0;
+ if(GS&&!cur){const W=os.clientWidth,H=os.clientHeight,reg={x:0,y:0,w:W,h:H},t0=performance.now();
+  for(const t of [...$$('#dragl .app'),...$$('#grid .app,#dock .app')]){const ic=t.firstChild;if(!ic||t.style.visibility==='hidden'||t.style.display==='none')continue;
+   const r=ic.getBoundingClientRect();if(r.width<8||r.right<0||r.left>W)continue;
+   const key=[Math.round(r.left),Math.round(r.top),Math.round(r.width),GS.n,W,H].join();if(ic._gk===key)continue;
+   ic.style.backgroundImage=`url(${tileGlass(r,GS,reg,1.06,W/2,H/2)})`;ic._gk=key;
+   if(performance.now()-t0>9)break}}
+ if(lvHeld||performance.now()<lvEnd)lvR=requestAnimationFrame(liveFrame)}
+function liveKick(held){lvHeld=held;lvEnd=performance.now()+900;if(!lvR)lvR=requestAnimationFrame(liveFrame)}
+addEventListener('pointerdown',()=>liveKick(true),true);
+['pointerup','pointercancel'].forEach(t=>addEventListener(t,()=>liveKick(false),true));
 function renderDrawer(){const dg=$('#dg');dg.textContent='';
  allList().forEach((a,i)=>tile(a,Math.min(i,12),dg));
  const add=tile(['Add app','#3a3a46','#22222c','<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>'],12,dg);add._open=showAdd;filter()}
