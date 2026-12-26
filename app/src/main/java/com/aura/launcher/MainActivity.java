@@ -39,13 +39,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import com.google.android.gms.tasks.OnFailureListener;
-import com.google.android.gms.tasks.OnSuccessListener;
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmentationResult;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter;
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -114,6 +107,10 @@ public class MainActivity extends Activity {
         });
 
         // the launcher page talks to Android through window.AuraNative
+        spatial = new SpatialWallpaper(this, code -> {
+            if (web != null) web.evaluateJavascript(code, null);
+            return kotlin.Unit.INSTANCE;
+        });
         web.addJavascriptInterface(new Bridge(), "AuraNative");
         web.loadUrl("file:///android_asset/index.html");
 
@@ -135,6 +132,8 @@ public class MainActivity extends Activity {
         if (a != null) a.js("window.auraNotifs&&auraNotifs()");
     }
 
+    private SpatialWallpaper spatial;
+
     private void js(final String code) {
         runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript(code, null); } });
     }
@@ -152,10 +151,11 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
+        spatial.resume();
         js("window.auraResume&&auraResume()");   // closes the app-opening card when you come back
     }
 
-    @Override protected void onPause() { ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { spatial.pause(); ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
 
     @Override protected void onNewIntent(Intent intent) {      // Home button pressed
         super.onNewIntent(intent);
@@ -415,51 +415,12 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
 
-        /** depth wallpaper: cuts the main subject out of the photo (ML Kit, on-device). Result comes back via auraCutout(dataUrl). */
         @JavascriptInterface
-        public void segment(final String dataUrl) {
-            new Thread(new Runnable() {
-                public void run() {
-                    try {
-                        byte[] raw = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
-                        BitmapFactory.Options o = new BitmapFactory.Options();
-                        o.inJustDecodeBounds = true;
-                        BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                        int sample = 1;
-                        while (Math.max(o.outWidth, o.outHeight) / sample > 1280) sample *= 2;
-                        o = new BitmapFactory.Options();
-                        o.inSampleSize = sample;
-                        Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
-                        if (bmp == null) { cutFail("Could not read the photo"); return; }
-                        final SubjectSegmenter seg = SubjectSegmentation.getClient(
-                                new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build());
-                        seg.process(InputImage.fromBitmap(bmp, 0))
-                            .addOnSuccessListener(new OnSuccessListener<SubjectSegmentationResult>() {
-                                public void onSuccess(final SubjectSegmentationResult r) {
-                                    new Thread(new Runnable() {
-                                        public void run() {
-                                            try {
-                                                Bitmap fg = r.getForegroundBitmap();
-                                                if (fg == null) { cutFail("No subject found"); return; }
-                                                ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                                                fg.compress(Bitmap.CompressFormat.PNG, 100, bo);
-                                                js("window.auraCutout&&auraCutout('data:image/png;base64,"
-                                                        + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP) + "')");
-                                            } catch (Throwable t) { cutFail("Cutout failed"); }
-                                            try { seg.close(); } catch (Exception ignored) {}
-                                        }
-                                    }).start();
-                                }
-                            })
-                            .addOnFailureListener(new OnFailureListener() {
-                                public void onFailure(Exception e) {
-                                    cutFail("Needs Google Play services to download the cutout model");
-                                    try { seg.close(); } catch (Exception ignored) {}
-                                }
-                            });
-                    } catch (Throwable t) { cutFail("Cutout failed"); }
-                }
-            }).start();
+        public void spatial(String dataUrl, int token) { spatial.process(dataUrl, token); }
+
+        @JavascriptInterface
+        public void spatialTilt(final boolean on) {
+            runOnUiThread(new Runnable() { public void run() { spatial.setActive(on); } });
         }
 
         @JavascriptInterface
@@ -476,7 +437,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void cutFail(String m) { js("window.auraCutoutFail&&auraCutoutFail('" + m.replace("'", "") + "')"); }
 
     /** the app's own icon straight from its resources: phone makers often hand launchers a pre-themed bitmap that can't be split */
     private static Drawable rawIcon(PackageManager pm, ResolveInfo r) {

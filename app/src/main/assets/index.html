@@ -204,6 +204,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 .av{display:flex;justify-content:flex-end;align-items:center;gap:12px;width:100%;padding:8px 6px;border:0;background:none;color:#fff;text-align:right;font:600 16px system-ui;cursor:pointer}
 .av small{display:block;font:400 12px system-ui;opacity:.55}
 .av em{font:normal 24px system-ui;opacity:.5}
+/* 3D spatial wallpaper: background (#wall), clock (#ck), subject (#fg) */
+#fg{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0;scale:1.07;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s,transform .8s var(--ease)}
+#os.spatial{perspective:1200px}
+#os.spatial[data-s=lock] #fg{opacity:1}
+#os.spatial[data-s=lock] #wall{scale:1.1}
+#os.spatial.front #ck{z-index:1}
+#os.drag #fg{transition:none}
+#os.peekup #fg{opacity:0;transition:none}
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
 .wf{position:absolute;inset:0}
@@ -347,6 +355,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 <div id="os" data-s="aod">
   <div id="wall"></div>
   <div id="ck"><div id="time">00:00</div><div id="date"></div><canvas id="tcv"></canvas></div>
+  <div id="fg"></div>
   <div id="aodx"><div id="aodd"></div><div id="aodb" class="bt"></div></div>
   <div id="nt"></div>
   <button class="sc" id="scl" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-1.5 2.5V22h-5V8.5L8 6zm3.2 8v3h1.6v-3z"/></svg></button>
@@ -454,7 +463,7 @@ function renderHome(){const g=$('#grid'),dk=$('#dock');g.textContent='';dk.textC
 function render(){REG.clear();allList().forEach(a=>REG.set(idOf(a),a));defaults();renderHome();renderDrawer()}
 function filter(){const q=$('#q').value.trim().toLowerCase();$$('#dg .app').forEach(e=>{const n=e._a[0];e.style.display=(!q?true:n!=='Add app'&&n.toLowerCase().includes(q))?'':'none'})}
 $('#q').oninput=filter;
-function setWp(i){wi=i;glassAll();$('#wall').style.background='linear-gradient(#0008,#0002 30%,#0002 55%,#000a),'+(WP[i]||(wurl?`url("${wurl}") center/cover no-repeat`:WP[0]));try{localStorage.setItem('aura-wp',i)}catch(e){}$$('.sw button').forEach((b,j)=>b.classList.toggle('sel',j===i));}
+function setWp(i){wi=i;glassAll();$('#wall').style.background='linear-gradient(#0008,#0002 30%,#0002 55%,#000a),'+(WP[i]||(wurl?`url("${wurl}") center/cover no-repeat`:WP[0]));try{localStorage.setItem('aura-wp',i)}catch(e){}window._spatial&&_spatial();$$('.sw button').forEach((b,j)=>b.classList.toggle('sel',j===i));}
 /* ---------- home layout: every app sits at a free position (fractions of the home area); the dock is an ordered list ---------- */
 let LS={home:null,dock:null,pos:{}},DEF={dock:[],home:[]};
 const kvGet=k=>{try{const n=window.AuraNative;if(n&&n.kvGet){const v=n.kvGet(k);if(v)return v}}catch(e){}try{return localStorage.getItem(k)}catch(e){return null}};
@@ -558,6 +567,37 @@ function loadReal(){let list=[];try{list=JSON.parse((NB.getAppsStyled?NB.getApps
  natDock=dock.map(idOf);natHome=REAL.filter(a=>!used.has(a[5])).slice(0,11).map(idOf)}
 function iconCols(im){try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){const w=.15+(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/255*3;r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}if(!n)throw 0;r=r/n*.82|0;g=g/n*.82|0;b=b/n*.82|0;return[`rgb(${r},${g},${b})`,`rgb(${r*.5|0},${g*.5|0},${b*.5|0})`]}catch(e){return['#3a3a46','#16161c']}}
 if(NB)loadReal();
+/* ---------- 3D spatial wallpaper (cutout and gyro live in SpatialWallpaper.kt) ---------- */
+{let data=null,asked='',token=0,tilting=false,flat='';
+ const nat=window.AuraNative&&AuraNative.spatial?AuraNative:null,wall=$('#wall'),fg=$('#fg');
+ const still=()=>{[wall,fg,$('#ck')].forEach(e=>{e.style.translate='';e.style.rotate=''});fg.style.scale=''};
+ const show=()=>{const custom=wi>=WP.length&&wurl,ready=!!(custom&&data&&data.url===wurl),lock=os.dataset.s==='lock';
+  os.classList.toggle('spatial',ready);
+  const src=ready&&lock?data.bg:'';
+  if(src!==flat){flat=src;wall.style.background='linear-gradient(#0008,#0002 30%,#0002 55%,#000a),'+(src?`url("${src}") center/cover no-repeat`:(WP[wi]||(wurl?`url("${wurl}") center/cover no-repeat`:WP[0])))}
+  const on=ready&&lock&&!cur&&!document.hidden;
+  if(on!==tilting){tilting=on;if(!on)still();nat&&nat.spatialTilt(on)}
+  if(nat&&custom&&!ready&&asked!==wurl){asked=wurl;nat.spatial(wurl,++token)}};
+ /* if the subject would hide most of the time, keep the clock in front */
+ const place=()=>{if(!data||os.dataset.s!=='lock')return;const t=$('#time'),o=os.getBoundingClientRect(),r=t.getBoundingClientRect(),W=o.width,H=o.height,iw=data.im.width,ih=data.im.height,k=Math.max(W/iw,H/ih)*1.07;
+  const c=document.createElement('canvas');c.width=40;c.height=12;const x=c.getContext('2d'),sx=40/r.width,sy=12/r.height;
+  x.drawImage(data.im,((W-iw*k)/2-(r.left-o.left))*sx,((H-ih*k)/2-(r.top-o.top))*sy,iw*k*sx,ih*k*sy);
+  const d=x.getImageData(0,0,40,12).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>127)n++;os.classList.toggle('front',n>480*.45)};
+ window.auraSpatial=(t,bg,cut)=>{if(t!==token)return;const url=asked,im=new Image();im.onload=()=>{
+   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';
+   const g=x.createLinearGradient(0,0,0,c.height);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+   fg.style.backgroundImage=`url("${c.toDataURL('image/png')}")`;data={url,bg,im};flat='';show();setTimeout(place,80)};im.src=cut};
+ let failed=false;window.auraSpatialFail=t=>{if(t===token)failed=true};
+ /* tilt is -1..1. Subject: fast, turns and comes closer. Background: slow, the other way. */
+ window.auraTilt=(x,y)=>{if(!tilting)return;const m=Math.min(1,Math.hypot(x,y)),axis=m>.002?`${(-y/m).toFixed(3)} ${(x/m).toFixed(3)} 0 ${(m*3).toFixed(2)}deg`:'';
+  fg.style.translate=`${(x*14).toFixed(2)}px ${(y*11).toFixed(2)}px`;fg.style.rotate=axis;fg.style.scale=(1.07+m*.02).toFixed(4);
+  wall.style.translate=`${(-x*6).toFixed(2)}px ${(-y*5).toFixed(2)}px`;
+  $('#ck').style.translate=`${(x*3).toFixed(2)}px ${(y*2).toFixed(2)}px`};
+ new MutationObserver(()=>{show();setTimeout(place,80)}).observe(os,{attributes:true,attributeFilter:['data-s']});
+ new MutationObserver(show).observe(os,{attributes:true,attributeFilter:['class']});
+ window._spatial=()=>{flat='';if(failed){failed=false;asked=''}show()};
+ document.addEventListener('visibilitychange',show);
+}
 render();setWp(wi);try{localStorage.removeItem('aura-cut')}catch(e){}
 if(window.ResizeObserver)new ResizeObserver(()=>placeHome()).observe($('#grid'));addEventListener('resize',placeHome);
 
