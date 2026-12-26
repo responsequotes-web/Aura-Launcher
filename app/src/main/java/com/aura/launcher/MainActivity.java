@@ -101,7 +101,17 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            // without this, <input type=file> does nothing inside a WebView
+            @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<android.net.Uri[]> cb, FileChooserParams p) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = cb;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), PICK);
+                } catch (Exception e) { picker = null; return false; }
+                return true;
+            }
+        });
 
         // the launcher page talks to Android through window.AuraNative
         web.addJavascriptInterface(new Bridge(), "AuraNative");
@@ -129,13 +139,63 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript(code, null); } });
     }
 
+    private static final int PICK = 41;
+    private android.webkit.ValueCallback<android.net.Uri[]> picker;
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK || picker == null) return;
+        picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+        picker = null;
+    }
+
+    // ---- tilt for the spatial wallpaper ----
+    private boolean tiltWanted, tiltRunning;
+    private float tx, ty, baseX, baseY;
+    private boolean tiltFresh;
+    private final android.hardware.SensorEventListener tiltListener = new android.hardware.SensorEventListener() {
+        private final float[] m = new float[9];
+        @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+            android.hardware.SensorManager.getRotationMatrixFromVector(m, e.values);
+            float gx = m[6], gy = m[7], x, y;   // "up" in device coordinates
+            int r = getWindowManager().getDefaultDisplay().getRotation();
+            if (r == android.view.Surface.ROTATION_90) { x = -gy; y = gx; }
+            else if (r == android.view.Surface.ROTATION_180) { x = -gx; y = -gy; }
+            else if (r == android.view.Surface.ROTATION_270) { x = gy; y = -gx; }
+            else { x = gx; y = gy; }
+            if (tiltFresh) { baseX = x; baseY = y; tx = ty = 0; tiltFresh = false; }
+            baseX += (x - baseX) * 0.005f;      // slowly re-centre on how the phone is being held
+            baseY += (y - baseY) * 0.005f;
+            float nx = Math.max(-1f, Math.min(1f, -(x - baseX) / 0.3f));
+            float ny = Math.max(-1f, Math.min(1f, (y - baseY) / 0.3f));
+            float ox = tx, oy = ty;
+            tx += 0.12f * (nx - tx);
+            ty += 0.12f * (ny - ty);
+            if (Math.abs(tx - ox) + Math.abs(ty - oy) > 0.0008f && web != null)
+                web.evaluateJavascript("window.auraTilt&&auraTilt(" + tx + "," + ty + ")", null);
+        }
+        @Override public void onAccuracyChanged(android.hardware.Sensor s, int a) {}
+    };
+    private void tiltUpdate(boolean want) {
+        if (want == tiltRunning) return;
+        android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(SENSOR_SERVICE);
+        if (want) {
+            android.hardware.Sensor s = sm.getDefaultSensor(android.hardware.Sensor.TYPE_GAME_ROTATION_VECTOR);
+            if (s == null) return;
+            tiltFresh = true;
+            sm.registerListener(tiltListener, s, android.hardware.SensorManager.SENSOR_DELAY_GAME);
+        } else sm.unregisterListener(tiltListener);
+        tiltRunning = want;
+    }
+
     @Override protected void onResume() {
         super.onResume();
         web.onResume();
+        tiltUpdate(tiltWanted);
         js("window.auraResume&&auraResume()");   // closes the app-opening card when you come back
     }
 
-    @Override protected void onPause() { ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { tiltUpdate(false); ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
 
     @Override protected void onNewIntent(Intent intent) {      // Home button pressed
         super.onNewIntent(intent);
@@ -440,6 +500,11 @@ public class MainActivity extends Activity {
                     } catch (Throwable t) { cutFail("Cutout failed"); }
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public void tilt(final boolean on) {
+            runOnUiThread(new Runnable() { public void run() { tiltWanted = on; tiltUpdate(on); } });
         }
 
         @JavascriptInterface

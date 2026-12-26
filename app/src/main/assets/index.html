@@ -150,6 +150,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #dl{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0;transition:opacity .2s}
 #os.depth[data-s=lock] #dl{opacity:1;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s .5s,transform .8s var(--ease)}
 #os.drag #dl{transition:none}
+#ds,#drl,#drr{position:absolute;inset:0;pointer-events:none;background:center/cover no-repeat;opacity:0}
+#os.depth[data-s=lock] #ds{opacity:1;scale:1.04;transform:scale(calc(1 + var(--p,0)*.08));transition:opacity .4s}
+#os.depth[data-s=lock] #dl,#os.depth[data-s=lock] :is(#drl,#drr){scale:1.04}
+#os.depth.nocover[data-s=lock] #ck{z-index:1}
+#os.depth[data-s=lock] #ck{display:flex;flex-direction:column;align-items:center}#os.depth[data-s=lock] #date{order:-1}
+#os{perspective:1200px}
+#os.spatial #wall{scale:1.1}
+#os.peekup #ds,#os.peekup #drl,#os.peekup #drr{visibility:hidden}
 /* ---------- edit mode: pick up / move apps, empty-area menu ---------- */
 #dim{position:absolute;inset:0;z-index:34;display:none;background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #os.editing #dim{display:block;animation:dimin .22s both}
@@ -352,7 +360,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 <div id="os" data-s="aod">
   <div id="wall"></div>
   <div id="ck"><div id="time">00:00</div><div id="date"></div><canvas id="tcv"></canvas></div>
-  <div id="dl"></div>
+  <div id="ds"></div><div id="dl"></div><div id="drl"></div><div id="drr"></div>
   <div id="aodx"><div id="aodd"></div><div id="aodb" class="bt"></div></div>
   <div id="nt"></div>
   <button class="sc" id="scl" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 2h8v4l-1.5 2.5V22h-5V8.5L8 6zm3.2 8v3h1.6v-3z"/></svg></button>
@@ -546,19 +554,82 @@ const ICW='<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zm2 2v8l3-3 3 3 4-4 2 2
 const showQM=()=>os.classList.add('editing','qmenu'),closeQM=()=>os.classList.remove('editing','qmenu');
 $$('#qm button').forEach(b=>b.onclick=()=>{const wp=b.dataset.k==='wp';openApp(wp?['Wallpaper','#ff8a3d','#5b3df5',ICW,null,null,'aura-wp']:['Settings','#8e8e99','#44444d',A[7][3],null,null,'aura-set'],b);closeQM()});
 
-/* ---------- depth wallpaper: subject cutout drawn in front of the clock (lock) and widget (home) ---------- */
-try{cutRaw=localStorage.getItem('aura-cut')||'';depthOn=localStorage.getItem('aura-depth')!=='0'}catch(e){}
-function bakeCut(){if(cutUrl){URL.revokeObjectURL(cutUrl);cutUrl=''}if(!cutRaw){applyDepth();return}
- const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);
-  x.globalCompositeOperation='source-atop';const g=x.createLinearGradient(0,0,0,c.height);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
-  c.toBlob(b=>{if(b)cutUrl=URL.createObjectURL(b);applyDepth()},'image/png')}catch(e){applyDepth()}};im.onerror=applyDepth;im.src=cutRaw}
-function applyDepth(){const on=!!(depthOn&&cutUrl&&wurl&&wi>=WP.length);os.classList.toggle('depth',on);
- const v=on?`url("${cutUrl}")`:'';$('#dl').style.backgroundImage=v;$('#dh').style.backgroundImage=v}
-function importCut(url){const im=new Image();im.onload=()=>{try{const W=wimg&&wimg.naturalWidth||im.naturalWidth,H=wimg&&wimg.naturalHeight||im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);
-  let d=c.toDataURL('image/webp',.92);if(d.indexOf('image/webp')<0)d=c.toDataURL('image/png');cutRaw=d;try{localStorage.setItem('aura-cut',d)}catch(e){}depthOn=true;try{localStorage.setItem('aura-depth','1')}catch(e){}
-  cutBusy=false;cutErr='';bakeCut()}catch(e){cutBusy=false;cutErr='failed'}window._ds&&_ds()};im.onerror=()=>{cutBusy=false;cutErr='failed';window._ds&&_ds()};im.src=url}
-function autoCut(){if(!(NB&&NB.segment)||!wurl)return;cutBusy=true;cutErr='';window._ds&&_ds();try{NB.segment(wurl)}catch(e){cutBusy=false}}
-window.auraCutout=importCut;window.auraCutoutFail=m=>{cutBusy=false;cutErr=m||'failed';window._ds&&_ds()};
+/* ---------- spatial scene: inpainted background, clock, shadowed subject, gyro parallax ---------- */
+let cutFor=-1,cutPend=-1,cutImg=null,fit=null,bakeN=0;
+try{cutRaw=localStorage.getItem('aura-cut')||'';depthOn=localStorage.getItem('aura-depth')!=='0';const v=localStorage.getItem('aura-cut-for');cutFor=v===null?WP.length:+v}catch(e){}
+const srcOf=i=>i<WP.length?WPI[i]:wurl,imgOf=i=>i<WP.length?WPE[i]:wimg;
+const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
+const cover=(x,im,w,h)=>{const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.max(w/iw,h/ih);x.drawImage(im,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k)};
+const shade=(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);[[0,.533],[.3,.133],[.55,.133],[1,.667]].forEach(a=>g.addColorStop(a[0],`rgba(0,0,0,${a[1]})`));x.fillStyle=g;x.fillRect(0,0,w,h)};
+function bakeCut(){cutImg=null;if(!cutRaw){applyDepth();return}const im=new Image();im.onload=()=>{cutImg=im;bakeScene()};im.onerror=applyDepth;im.src=cutRaw}
+function bakeScene(){const src=imgOf(cutFor),W=os.clientWidth,H=os.clientHeight;if(!cutImg||!W||!H)return;
+ if(!src||!src.complete||!src.naturalWidth){setTimeout(bakeScene,200);return}
+ try{const q=Math.min(devicePixelRatio||1,1.6),w=Math.round(W*q),h=Math.round(H*q),n=++bakeN;
+  const cut=mkc(w,h),cx=cut.getContext('2d');cover(cx,cutImg,w,h);
+  /* background without the subject, holes filled from ever-coarser copies, so parallax never shows a double */
+  const hole=mkc(w,h),hx=hole.getContext('2d');cover(hx,src,w,h);hx.globalCompositeOperation='destination-out';const g=10*q;
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;hx.drawImage(cut,Math.cos(a)*g,Math.sin(a)*g)}
+  const bg=mkc(w,h),bx=bg.getContext('2d');bx.drawImage(hole,0,0);bx.globalCompositeOperation='destination-over';
+  let prev=hole;const lv=[];for(let i=0;i<8;i++){const c=mkc(Math.ceil(prev.width/2),Math.ceil(prev.height/2));c.getContext('2d').drawImage(prev,0,0,c.width,c.height);lv.push(c);prev=c}
+  lv.forEach(c=>{for(let i=0;i<3;i++)bx.drawImage(c,0,0,w,h)});bx.fillStyle='#111';bx.fillRect(0,0,w,h);bx.globalCompositeOperation='source-over';shade(bx,w,h);
+  /* soft shadow, offset downward */
+  const sh=mkc(w,h),sx=sh.getContext('2d');sx.shadowColor='rgba(0,0,0,.45)';sx.shadowBlur=28*q;sx.shadowOffsetX=w*2;sx.shadowOffsetY=14*q;sx.drawImage(cut,-w*2,0);
+  /* edge light, one side each */
+  const rim=d=>{const c=mkc(w,h),x=c.getContext('2d');x.drawImage(cut,0,0);x.globalCompositeOperation='destination-out';x.drawImage(cut,d*3*q,2*q);x.globalCompositeOperation='source-in';x.fillStyle='rgba(255,255,255,.75)';x.fillRect(0,0,w,h);return c};
+  const top=mkc(w,h),tx=top.getContext('2d');tx.drawImage(cut,0,0);tx.globalCompositeOperation='source-atop';shade(tx,w,h);
+  const home=mkc(w,h),mx=home.getContext('2d');mx.drawImage(sh,0,0);mx.drawImage(top,0,0);
+  const m=mkc(Math.round(W/3),Math.round(H/3)),ax=m.getContext('2d');ax.drawImage(cut,0,0,m.width,m.height);
+  const mask={w:m.width,h:m.height,d:ax.getImageData(0,0,m.width,m.height).data};
+  const out={},list=[['bg',bg,'image/jpeg'],['sh',sh],['top',top],['home',home],['rl',rim(1)],['rr',rim(-1)]];let left=list.length;
+  list.forEach(([k,c,t])=>c.toBlob(b=>{out[k]=URL.createObjectURL(b);if(--left)return;
+   if(n!==bakeN){Object.values(out).forEach(URL.revokeObjectURL);return}
+   if(fit)Object.values(fit.url).forEach(URL.revokeObjectURL);fit={url:out,mask,wi:cutFor,W,H};applyDepth()},t||'image/png',.9))
+ }catch(e){applyDepth()}}
+function applyDepth(){const on=!!(depthOn&&fit&&fit.wi===wi&&cutRaw);os.classList.toggle('depth',on);
+ const u=k=>on?`url("${fit.url[k]}")`:'';
+ $('#dl').style.backgroundImage=u('top');$('#dh').style.backgroundImage=u('home');$('#ds').style.backgroundImage=u('sh');$('#drl').style.backgroundImage=u('rl');$('#drr').style.backgroundImage=u('rr');
+ if(on)$('#wall').style.background=`${u('bg')} center/cover no-repeat`;
+ else{os.classList.remove('nocover');$('#ck').style.marginTop=''}
+ cutUrl=on?fit.url.top:'';gcK='';schedClock();setTimeout(fitClock,60);
+ if(!on&&depthOn&&cutFor!==wi&&!cutBusy)autoCut();else if(!on&&depthOn&&cutRaw&&cutFor===wi&&!fit&&cutImg)bakeScene()}
+/* move the clock so the subject overlaps the bottom of the digits; if that still hides over 35%, keep the clock in front */
+function fitClock(){const ck=$('#ck');if(!os.classList.contains('depth')||os.dataset.s!=='lock'||!fit)return;
+ const t=$('#time'),W=fit.W,H=fit.H,m=fit.mask,off=parseFloat(ck.style.marginTop)||0;
+ let x=0,y=0,n=t;while(n&&n!==os){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent}
+ const tw=t.offsetWidth,th=t.offsetHeight,range=document.createRange();range.selectNodeContents(t);const gw=Math.min(tw,range.getBoundingClientRect().width||tw),gx=x+(tw-gw)/2,y0=y-off+th*.12,h=th*.76;
+ const at=(X,Y)=>{X=(X-W/2)/1.04+W/2;Y=(Y-H/2)/1.04+H/2;const i=X*m.w/W|0,j=Y*m.h/H|0;return i>=0&&j>=0&&i<m.w&&j<m.h&&m.d[(j*m.w+i)*4+3]>127};
+ const tops=[];for(let i=0;i<24;i++){const X=gx+gw*(i+.5)/24;for(let Y=0;Y<H;Y+=4)if(at(X,Y)){tops.push(Y);break}}
+ let dy=0;if(tops.length>4){tops.sort((a,b)=>a-b);dy=Math.max(-H*.04,Math.min(H*.2,tops[tops.length*.12|0]+h*.28-(y0+h)))}
+ let c=0;for(let i=0;i<30;i++)for(let j=0;j<20;j++)if(at(gx+gw*(i+.5)/30,y0+dy+h*(j+.5)/20))c++;
+ const hide=c/600>.35;os.classList.toggle("nocover",hide);ck.style.marginTop=(hide?0:Math.round(dy))+"px";schedClock()}
+function importCut(url){const forWp=cutPend>=0?cutPend:wi;cutPend=-1;const im=new Image();im.onload=()=>{try{const base=imgOf(forWp);
+  const bw=base&&base.naturalWidth||im.naturalWidth,bh=base&&base.naturalHeight||im.naturalHeight,k=Math.min(1,1600/Math.max(bw,bh)),c=mkc(Math.round(bw*k),Math.round(bh*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  let d=c.toDataURL('image/webp',.92);if(d.indexOf('image/webp')<0)d=c.toDataURL('image/png');cutRaw=d;cutFor=forWp;try{localStorage.setItem('aura-cut',d);localStorage.setItem('aura-cut-for',forWp)}catch(e){}
+  cutBusy=false;cutErr='';bakeCut();window._ds&&_ds()}catch(e){cutBusy=false}};im.onerror=()=>{cutBusy=false;cutErr='bad image';window._ds&&_ds()};im.src=url}
+function autoCut(){const u=srcOf(wi);if(!(NB&&NB.segment)||!u||cutBusy)return;cutBusy=true;cutErr='';cutPend=wi;window._ds&&_ds();try{NB.segment(u)}catch(e){cutBusy=false}}
+window.auraCutout=importCut;window.auraCutoutFail=m=>{cutBusy=false;cutErr=m||'failed';if(cutPend>=0){cutFor=cutPend;cutRaw='';cutImg=null;cutPend=-1}window._ds&&_ds()};
+/* gyroscope: the phone sends a smoothed tilt, -1..1 on each axis */
+const hist=[[0,0],[0,0],[0,0]];let tiltOn=false,tiltT=0,busyUntil=0;
+window.auraTilt=(x,y)=>{if(!tiltOn)return;const s=os.dataset.s,k=s==='home'?.5:1;hist.shift();hist.push([x*k,y*k]);
+ const [bx,by]=hist[2],[fx,fy]=s==='home'?hist[0]:hist[2],px=(v,n)=>(v*n).toFixed(2)+'px',wall=$('#wall');
+ wall.style.translate=`${px(-bx,20)} ${px(-by,20)}`;const a=Math.hypot(bx,by);wall.style.rotate=a>.001?`${(-by/a).toFixed(3)} ${(bx/a).toFixed(3)} 0 ${(Math.min(1,a)*2.5).toFixed(2)}deg`:'';
+ $('#ck').style.translate=`${px(fx,3)} ${px(fy,3)}`;
+ ['#dl','#ds','#drl','#drr','#dh'].forEach(i=>$(i).style.translate=`${px(fx,26)} ${px(fy,26)}`);
+ $('#drl').style.opacity=s==='lock'?Math.max(0,fx).toFixed(2):0;$('#drr').style.opacity=s==='lock'?Math.max(0,-fx).toFixed(2):0};
+function tiltSync(){const s=os.dataset.s,on=depthOn&&!document.hidden&&!cur&&(s==='lock'||s==='home')&&performance.now()>=busyUntil;
+ os.classList.toggle('spatial',depthOn&&(s==='lock'||s==='home'));
+ if(on===tiltOn)return;tiltOn=on;try{NB&&NB.tilt&&NB.tilt(on)}catch(e){}}
+let wasApp=false,lastS=os.dataset.s;
+new MutationObserver(()=>{const app=os.classList.contains('inapp'),s=os.dataset.s;
+ if(app!==wasApp){wasApp=app;busyUntil=performance.now()+750;clearTimeout(tiltT);tiltT=setTimeout(tiltSync,780)}
+ if(s!==lastS){const from=lastS;lastS=s;setTimeout(()=>{schedClock();fitClock()},60);
+  if(s==='lock'&&from==='aod'&&os.classList.contains('depth')){
+   const p=[],w0=Math.sqrt(420),z=.94,wd=w0*Math.sqrt(1-z*z);for(let i=0;i<=30;i++){const t=.45*i/30;p.push(i===30?1:+(1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t))).toFixed(4))}
+   const o={duration:450,easing:CSS.supports('animation-timing-function','linear(0,1)')?`linear(${p})`:'ease-out'};
+   $('#dl').animate([{scale:1},{scale:1.04}],o);$('#ds').animate([{scale:1,opacity:0},{scale:1.04,opacity:1}],o)}}
+ tiltSync()}).observe(os,{attributes:true,attributeFilter:['class','data-s']});
+document.addEventListener('visibilitychange',tiltSync);
+addEventListener('resize',()=>setTimeout(bakeScene,300));
 
 /* ---------- native bridge (APK build): swaps the demo apps for the phone's real installed apps ---------- */
 const NB=window.AuraNative&&typeof AuraNative.getApps==='function'?AuraNative:null;
@@ -577,7 +648,7 @@ function loadReal(){let list=[];try{list=JSON.parse((NB.getAppsStyled?NB.getApps
  natDock=dock.map(idOf);natHome=REAL.filter(a=>!used.has(a[5])).slice(0,11).map(idOf)}
 function iconCols(im){try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){const w=.15+(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/255*3;r+=d[i]*w;g+=d[i+1]*w;b+=d[i+2]*w;n+=w}if(!n)throw 0;r=r/n*.82|0;g=g/n*.82|0;b=b/n*.82|0;return[`rgb(${r},${g},${b})`,`rgb(${r*.5|0},${g*.5|0},${b*.5|0})`]}catch(e){return['#3a3a46','#16161c']}}
 if(NB)loadReal();
-render();setWp(wi);bakeCut();
+render();setWp(wi);
 if(window.ResizeObserver)new ResizeObserver(()=>placeHome()).observe($('#grid'));addEventListener('resize',placeHome);
 
 /* ---------- lock screen content ---------- */
@@ -663,7 +734,7 @@ function glassClock(){
  if(!GS||document.hidden)return;
  const tm=$('#time'),ck=$('#ck'),W=os.clientWidth,H=os.clientHeight,cs=getComputedStyle(tm),fs=parseFloat(cs.fontSize),txt=tm.textContent;
  if(!fs||!txt)return;
- const key=[txt,wi,wurl.length,W,H,fs,gs.b,gs.r,gs.d].join('|');if(key===gcK)return;gcK=key;
+ const key=[txt,tm.offsetTop,wi,wurl.length,W,H,fs,gs.b,gs.r,gs.d].join('|');if(key===gcK)return;gcK=key;
  const q=Math.min(devicePixelRatio||1,1.5),pad=Math.ceil(fs*.14),font=`${cs.fontWeight} ${fs}px ${cs.fontFamily}`,ls=-.02*fs+'px';
  const m=document.createElement('canvas').getContext('2d');m.font=font;try{m.letterSpacing=ls}catch(e){}
  const mt=m.measureText(txt),tw=Math.ceil(mt.width),asc=mt.fontBoundingBoxAscent||fs*.8,dsc=mt.fontBoundingBoxDescent||fs*.2,base=(fs-(asc+dsc))/2+asc;
@@ -834,7 +905,7 @@ function auraPanel(w,kind){
   if(NB&&NB.segment)r2.append(WB('Auto cutout',autoCut));
   r2.append(WB('Import cutout',()=>cf.click()),WB('Remove',()=>{cutRaw='';try{localStorage.removeItem('aura-cut')}catch(e){}bakeCut();ds()}),cf);
   dp.append(r2);ac.appendChild(dp);
-  function ds(){dst.textContent=cutBusy?'Cutting out the subject…':cutErr?'Cutout failed. Import a PNG with a transparent background instead.':cutRaw?'Subject cutout ready. It sits in front of the clock.':wurl&&wi>=WP.length?'Tap Auto cutout, or import a PNG cutout of your photo.':'Choose a photo to use the depth effect.'}
+  function ds(){dst.textContent=cutBusy?'Cutting out the subject…':cutErr?'Cutout failed. Import a PNG with a transparent background instead.':cutRaw?'Subject cutout ready. It sits in front of the clock.':'Tap Auto cutout, or import a PNG cutout.'}
   ds();window._ds=ds}
  if(kind!=='wp'){
   const gp=document.createElement('div');gp.className='gs';
@@ -1233,6 +1304,7 @@ ISL.addEventListener('click',e=>{e.stopPropagation();if(faceOn)return;const b=e.
  if(islOpen){if(MED&&e.target.closest('.ix-top')){islClose();try{NB.launch(MED.pkg)}catch(x){}}else islClose();return}
  pollMedia();if(MED||NB&&NB.notifAccess&&!NB.notifAccess()){islOpen=true;buzz();islKeep();islPaint()}else islBump()});
 document.addEventListener('pointerdown',e=>{if(islOpen&&!e.target.closest('#isl'))islClose()},true);
+bakeCut();tiltSync();
 window.auraPause=()=>{islPaused=true;islClose();
  $$('.win').forEach(w=>{if(w._c)w._kill();else w._anim.forEach(x=>x.finish())})};
 {const back=window.auraResume;window.auraResume=()=>{const was=MED,card=cur&&cur._native;islPaused=false;pollMedia();back();
