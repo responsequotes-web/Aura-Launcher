@@ -12,6 +12,11 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.view.Surface;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -61,6 +66,52 @@ import java.util.Set;
 public class MainActivity extends Activity {
 
     private static WeakReference<MainActivity> live;
+
+    // ---- 3D wallpaper motion: tilt relative to how the device is being held ----
+    private SensorManager sensors;
+    private boolean motionWanted, motionOn;
+    private volatile float tiltX, tiltY;
+    private float baseX, baseY;
+    private boolean haveBase;
+    private final float[] rot = new float[9], screenRot = new float[9];
+    private final SensorEventListener motion = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            SensorManager.getRotationMatrixFromVector(rot, e.values);
+            int ax = SensorManager.AXIS_X, ay = SensorManager.AXIS_Y;
+            switch (getWindowManager().getDefaultDisplay().getRotation()) {
+                case Surface.ROTATION_90:  ax = SensorManager.AXIS_Y;       ay = SensorManager.AXIS_MINUS_X; break;
+                case Surface.ROTATION_180: ax = SensorManager.AXIS_MINUS_X; ay = SensorManager.AXIS_MINUS_Y; break;
+                case Surface.ROTATION_270: ax = SensorManager.AXIS_MINUS_Y; ay = SensorManager.AXIS_X;       break;
+            }
+            SensorManager.remapCoordinateSystem(rot, ax, ay, screenRot);
+            // "up" seen from the screen: no Euler angles, so no jumps when the device is held upright
+            float x = screenRot[6], y = screenRot[7];
+            if (!haveBase) { baseX = x; baseY = y; haveBase = true; }
+            baseX += (x - baseX) * 0.01f;   // slowly re-centre on the new holding angle
+            baseY += (y - baseY) * 0.01f;
+            tiltX = Math.max(-1f, Math.min(1f, (x - baseX) * 3.5f));
+            tiltY = Math.max(-1f, Math.min(1f, (y - baseY) * 3.5f));
+        }
+        @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
+    };
+    private boolean resumed;
+
+    private void updateMotion() {   // UI thread only; the sensor runs only while it is visible and wanted
+        boolean run = motionWanted && resumed;
+        if (run == motionOn) return;
+        if (sensors == null) sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (run) {
+            Sensor s = sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+            if (s == null) s = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (s == null) return;
+            haveBase = false;
+            motionOn = sensors.registerListener(motion, s, 16666);
+        } else {
+            sensors.unregisterListener(motion);
+            motionOn = false;
+            tiltX = tiltY = 0f;
+        }
+    }
     private WebView web;
     private RippleView ripple;
     private BroadcastReceiver pkgReceiver;
@@ -131,11 +182,13 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
+        updateMotion();
         web.onResume();
         js("window.auraResume&&auraResume()");   // closes the app-opening card when you come back
     }
 
-    @Override protected void onPause() { ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
+    @Override protected void onPause() { resumed = false; updateMotion(); ripple.stop(); js("window.auraPause&&auraPause()"); web.onPause(); super.onPause(); }
 
     @Override protected void onNewIntent(Intent intent) {      // Home button pressed
         super.onNewIntent(intent);
@@ -371,6 +424,15 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {}
         }
 
+        /** 3D wallpaper: the page switches the motion sensor on and off, then reads the tilt each frame */
+        @JavascriptInterface
+        public void setMotion(final boolean on) {
+            runOnUiThread(new Runnable() { public void run() { motionWanted = on; updateMotion(); } });
+        }
+
+        @JavascriptInterface
+        public String tilt() { return tiltX + "," + tiltY; }
+
         /** depth wallpaper: cuts the main subject out of the photo (ML Kit, on-device). Result comes back via auraCutout(dataUrl). */
         @JavascriptInterface
         public void segment(final String dataUrl) {
@@ -382,10 +444,11 @@ public class MainActivity extends Activity {
                         o.inJustDecodeBounds = true;
                         BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
                         int sample = 1;
-                        while (Math.max(o.outWidth, o.outHeight) / sample > 1280) sample *= 2;
+                        while (Math.max(o.outWidth, o.outHeight) / sample > 1024) sample *= 2;
                         o = new BitmapFactory.Options();
                         o.inSampleSize = sample;
-                        Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                        o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                        final Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
                         if (bmp == null) { cutFail("Could not read the photo"); return; }
                         final SubjectSegmenter seg = SubjectSegmentation.getClient(
                                 new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build());
@@ -399,10 +462,12 @@ public class MainActivity extends Activity {
                                                 if (fg == null) { cutFail("No subject found"); return; }
                                                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                                                 fg.compress(Bitmap.CompressFormat.PNG, 100, bo);
+                                                fg.recycle();
                                                 js("window.auraCutout&&auraCutout('data:image/png;base64,"
                                                         + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP) + "')");
                                             } catch (Throwable t) { cutFail("Cutout failed"); }
                                             try { seg.close(); } catch (Exception ignored) {}
+                                            bmp.recycle();
                                         }
                                     }).start();
                                 }
@@ -411,6 +476,7 @@ public class MainActivity extends Activity {
                                 public void onFailure(Exception e) {
                                     cutFail("Needs Google Play services to download the cutout model");
                                     try { seg.close(); } catch (Exception ignored) {}
+                                    bmp.recycle();
                                 }
                             });
                     } catch (Throwable t) { cutFail("Cutout failed"); }

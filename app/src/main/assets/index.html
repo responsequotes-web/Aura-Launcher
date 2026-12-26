@@ -804,7 +804,7 @@ function auraPanel(w,kind){
   if(NB&&NB.segment)r2.append(WB('Auto cutout',autoCut));
   r2.append(WB('Import cutout',()=>cf.click()),WB('Remove',()=>{cutRaw='';try{localStorage.removeItem('aura-cut')}catch(e){}bakeCut();ds()}),cf);
   dp.append(r2);ac.appendChild(dp);
-  function ds(){dst.textContent=cutBusy?'Cutting out the subject…':cutErr?'Cutout failed. Import a PNG with a transparent background instead.':cutRaw?'Subject cutout ready. It sits in front of the clock.':wurl&&wi>=WP.length?'Tap Auto cutout, or import a PNG cutout of your photo.':'Choose a photo to use the depth effect.'}
+  function ds(){dst.textContent=cutBusy?'Cutting out the subject…':cutErr?'No subject cutout. 3D still works using a gradient depth map.':cutRaw?'Subject cutout ready. It sits in front of the clock.':wurl&&wi>=WP.length?'Tap Auto cutout, or import a PNG cutout of your photo.':'Choose a photo to use the 3D depth effect.'}
   ds();window._ds=ds}
  if(kind!=='wp'){
   const gp=document.createElement('div');gp.className='gs';
@@ -1197,5 +1197,6 @@ pollMedia();
 let setupDone=false;try{setupDone=localStorage.getItem('aura-setup')==='1'}catch(e){}
 if(!setupDone||location.hash==='#setup')runSetup();
 </script>
+<script src="spatial.js"></script>
 </body>
 </html>
