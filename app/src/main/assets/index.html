@@ -401,6 +401,7 @@ try{wi=+localStorage.getItem('aura-wp')||0}catch(e){}
 let wurl='',wimg=null;try{wurl=localStorage.getItem('aura-wpimg')||''}catch(e){}
 /* the custom photo used to be number 3 */
 try{if(!localStorage.getItem('aura-wp6')){if(wurl&&wi===3)localStorage.setItem('aura-wp',wi=WP.length);localStorage.setItem('aura-wp6','1')}}catch(e){}
+if(wurl&&wi>WP.length)wi=WP.length;
 if(wurl){wimg=new Image();wimg.onload=()=>glassAll();wimg.src=wurl}else if(wi>=WP.length)wi=0;
 const saveApps=()=>{try{localStorage.setItem('aura-apps',JSON.stringify(apps))}catch(e){}};
 const now=()=>new Date();
