@@ -173,6 +173,30 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         /** what is playing now, as JSON. The cover is only sent when it differs from the track the page already has. */
+        /** facts for the About phone page */
+        @JavascriptInterface
+        public String deviceInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+                String cpu = android.os.Build.HARDWARE;
+                if (android.os.Build.VERSION.SDK_INT >= 31) cpu = android.os.Build.SOC_MANUFACTURER + " " + android.os.Build.SOC_MODEL;
+                o.put("cpu", cpu);
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+                o.put("ram", Math.round(Math.ceil(mi.totalMem / 1073741824.0)) + " GB");
+                android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+                o.put("storage", Math.round(fs.getAvailableBytes() / 1e9) + " GB free of " + Math.round(fs.getTotalBytes() / 1e9) + " GB");
+                o.put("android", android.os.Build.VERSION.RELEASE);
+                o.put("build", android.os.Build.DISPLAY);
+                Class<?> p = Class.forName("com.android.internal.os.PowerProfile");
+                Object profile = p.getConstructor(android.content.Context.class).newInstance(MainActivity.this);
+                double mah = (Double) p.getMethod("getBatteryCapacity").invoke(profile);
+                if (mah > 0) o.put("battery", Math.round(mah) + " mAh");
+            } catch (Exception ignored) {}
+            return o.toString();
+        }
+
         @JavascriptInterface
         public void openSys(final String action) {
             if (action == null || !(action.startsWith("android.settings.") || action.equals("android.intent.action.POWER_USAGE_SUMMARY"))) return;

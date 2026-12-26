@@ -197,6 +197,15 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #os .ocb .gs{width:100%;margin:12px 0 0}
 #os .ocb .sw{margin:0;flex-wrap:wrap}
 .ocb>div{text-align:center}
+.abn{position:relative;margin-top:12px;border-radius:26px;overflow:hidden;aspect-ratio:3/2;background:#3a0f08}
+.abn img{width:100%;height:100%;object-fit:cover;display:block}
+.abn svg{position:absolute;left:14%;top:38%;width:72%;fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
+.adn{margin:18px 10px 4px;font:700 28px system-ui}
+.ai{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:18px}
+.ai div{border-left:3px solid #ff5a36;padding-left:9px;overflow-wrap:anywhere}
+.ai div.w{grid-column:1/-1}
+.ai small{display:block;font-size:12px;opacity:.55;margin-bottom:2px}
+.ai b{font:600 15px system-ui}
 .win{position:absolute;z-index:20;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .wi{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;overflow:hidden}
 .wf{position:absolute;inset:0}
@@ -838,6 +847,18 @@ const SYS=[
 const SI=(k)=>`<svg viewBox="0 0 24 24" style="fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="${({
  plane:'M11 3h2v6l8 5v2l-8-2v4l2 2v1l-3-1-3 1v-1l2-2v-4l-8 2v-2l8-5z',wifi:'M3 9a14 14 0 0118 0M6 13a9 9 0 0112 0M9.5 16.5a4 4 0 015 0M12 20h0',bt:'M7 7l10 10-5 4V3l5 4L7 17',cell:'M5 19v-3M10 19v-7M15 19V9M20 19V5',data:'M5 6c0-4 14-4 14 0s-14 4-14 0v12c0 4 14 4 14 0V6M5 12c0 4 14 4 14 0',key:'M9 16a5 5 0 114-2l8-8M18 8l3 3',link:'M10 14l4-4M8 12l-3 3a3 3 0 004 4l3-3M16 12l3-3a3 3 0 00-4-4l-3 3',nfc:'M6 18V6l12 12V6',cast:'M4 8V5h16v14h-6M4 12a7 7 0 017 7M4 16a3 3 0 013 3',sun:'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M19 5l-1 1M6 18l-1 1',sound:'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z',shield:'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z',pin:'M12 21s7-6 7-12a7 7 0 00-14 0c0 6 7 12 7 12zM12 7v4M10 9h4',batt:'M4 8h14v8H4zM21 11v2M7 11v2M10 11v2',apps:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',user:'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-8 15-8 16 0',access:'M12 3v1M5 8h14M12 8v6M8 21l4-7 4 7',globe:'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-6 6-6 12 0 18 6-6 6-12 0-18',kbd:'M3 7h18v10H3zM7 14h10M7 10h0M12 10h0M17 10h0',clock:'M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 2',code:'M8 7l-5 5 5 5M16 7l5 5-5 5',info:'M12 3a9 9 0 100 18 9 9 0 000-18M12 11v6M12 7h0',gear:'M12 9a3 3 0 100 6 3 3 0 000-6M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3'})[k]}"/></svg>`;
 const TEX=[['Soft',22,14,6],['Natural',12,28,18],['Realistic',4,44,34]];
+/* About phone: banner, logo and real device facts */
+function aboutPage(el,views,back){
+ const v=el('opg'),h=el('ohd','<button class="ob" aria-label="Back">‹</button><b>About phone</b>');
+ h.querySelector('.ob').onclick=()=>{back();buzz()};
+ let d={};try{d=JSON.parse(NB.deviceInfo())}catch(e){}
+ const bn=el('abn','<img src="about_banner.jpg" alt=""><svg viewBox="0 0 250 60" role="img" aria-label="auraOS 7"><g stroke-width="7"><circle cx="19" cy="34" r="13"/><path d="M32 21V47M45 21V34a12 12 0 0024 0V21M69 34V47M83 47V21M83 33Q84 21 98 21"/><circle cx="120" cy="34" r="13"/><path d="M133 21V47"/></g><g stroke-width="3.2"><ellipse cx="165" cy="30" rx="16" ry="19"/><path d="M206 15C199 9 188 11 188 20S208 30 208 40S194 53 186 45"/></g><path stroke-width="7" d="M222 14H244L230 48"/></svg>'),name=el('adn'),card=el('oc ai');
+ name.textContent=d.model||'Aura phone';
+ [['Processor',d.cpu,1],['Phone storage',d.storage],['RAM',d.ram],['Battery capacity',d.battery],['Android version',d.android],['Build number',d.build,1]].forEach(([k,val,wide])=>{
+  const c=el(wide?'w':'','<small></small><b></b>');c.querySelector('small').textContent=k;c.querySelector('b').textContent=val||'Unknown';card.appendChild(c)});
+ const more=el('oc'),b=document.createElement('button');b.className='or';b.innerHTML='<span>All system info</span><em>›</em>';
+ b.onclick=()=>{buzz();try{NB.openSys('android.settings.DEVICE_INFO_SETTINGS')}catch(e){}};more.appendChild(b);
+ v.append(h,bn,name,card,more);views.about=v}
 function originSet(w,ac,parts){
  const el=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
  w.classList.add('oset');ac.querySelector('h1').remove();ac.querySelector('p').remove();
@@ -860,7 +881,8 @@ function originSet(w,ac,parts){
   const mark=()=>[...seg.children].forEach((b,i)=>b.classList.toggle('on',gs.b===TEX[i][1]&&gs.r===TEX[i][2]&&gs.d===TEX[i][3]));
   mark();views.tex.querySelector('.ocb').prepend(seg);views.tex.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('input',mark))}
  SYS.forEach(g=>{const card=el('oc');g.forEach(([t,a,c,ic,key])=>{const b=document.createElement('button');b.className='or';b.innerHTML=`<i style="background:${c}">${SI(ic)}</i><span>${t}</span><em>›</em>`;
-   b.onclick=()=>{buzz();try{NB.openSys(a.includes('.')?a:'android.settings.'+a)}catch(e){}};card.appendChild(b);rows.push([b,(t+' '+key).toLowerCase(),card])});root.appendChild(card)});
+   b.onclick=a==='DEVICE_INFO_SETTINGS'?()=>open('about'):()=>{buzz();try{NB.openSys(a.includes('.')?a:'android.settings.'+a)}catch(e){}};card.appendChild(b);rows.push([b,(t+' '+key).toLowerCase(),card])});root.appendChild(card)});
+ aboutPage(el,views,back);
  root.querySelector('.oq').oninput=e=>{const q=e.target.value.trim().toLowerCase();rows.forEach(r=>r[0].hidden=!r[1].includes(q));rows.forEach(r=>r[2].hidden=[...r[2].children].every(b=>b.hidden))};
  root.classList.add('on');ac.append(root,...Object.values(views))}
 function openApp(a,el){
