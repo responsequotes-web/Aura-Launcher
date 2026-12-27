@@ -647,7 +647,7 @@ if(NB)loadReal();
   layers.forEach(l=>{l.gl.uniform4fv(l.keep,keep);if(l.cv.width!==w||l.cv.height!==h){l.cv.width=w;l.cv.height=h}l.gl.viewport(0,0,w,h);l.gl.uniform2f(l.sc,sx,sy);l.gl.uniform2f(l.tilt,x,-y);l.gl.drawArrays(l.gl.TRIANGLES,0,3)})}
  /* critically damped spring towards the latest sensor tilt; the loop sleeps once it has settled */
  function step(now){const dt=Math.min(.033,last?(now-last)/1000:.016);last=now;const K=140,D=2*Math.sqrt(K);
-  vx+=(K*(tx-x)-D*vx)*dt;vy+=(K*(ty-y)-D*vy)*dt;x+=vx*dt;y+=vy*dt;if(!os.querySelector(".win"))draw();   /* GPU belongs to the app card while it animates */
+  vx+=(K*(tx-x)-D*vx)*dt;vy+=(K*(ty-y)-D*vy)*dt;x+=vx*dt;y+=vy*dt;draw();
   if(Math.abs(tx-x)+Math.abs(ty-y)+Math.abs(vx)+Math.abs(vy)>.004)raf=requestAnimationFrame(step);else{raf=0;last=0}}
  const still=()=>{cancelAnimationFrame(raf);raf=last=tx=ty=x=y=vx=vy=0;wall.style.rotate='';draw()};
  window.auraTilt=(a,b)=>{if(!tilting)return;tx=a;ty=b;if(!raf)raf=requestAnimationFrame(step)};
