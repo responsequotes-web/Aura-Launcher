@@ -866,7 +866,7 @@ function originSet(w,ac,parts){
 function openApp(a,el){
  fxStop();buzz();os.classList.remove('uncover');
  const key=a[5]||a[0];let resume=null;
- const olds=$$('.win');olds.forEach((x,i)=>{if(!x._kill)return;if(x._c&&x._key===key){resume=cardOf(x);x._kill()}else if(!x._c||i<olds.length-1)x._kill()});cur=null;
+ const olds=$$('.win');olds.forEach((x,i)=>{if(!x._kill)return;if(x._c&&x._key===key){resume=cardOf(x);x._kill()}else if(!x._c||i<olds.length-3)x._kill()});cur=null;
  const r=rectOf(el);
  let target=el;
  if(el.closest('#drawer')){const h=$$('#grid .app,#dock .app').find(x=>x._a[0]===a[0]);if(h)target=h.firstChild}
