@@ -647,7 +647,7 @@ if(NB)loadReal();
   layers.forEach(l=>{l.gl.uniform4fv(l.keep,keep);if(l.cv.width!==w||l.cv.height!==h){l.cv.width=w;l.cv.height=h}l.gl.viewport(0,0,w,h);l.gl.uniform2f(l.sc,sx,sy);l.gl.uniform2f(l.tilt,x,-y);l.gl.drawArrays(l.gl.TRIANGLES,0,3)})}
  /* critically damped spring towards the latest sensor tilt; the loop sleeps once it has settled */
  function step(now){const dt=Math.min(.033,last?(now-last)/1000:.016);last=now;const K=140,D=2*Math.sqrt(K);
-  vx+=(K*(tx-x)-D*vx)*dt;vy+=(K*(ty-y)-D*vy)*dt;x+=vx*dt;y+=vy*dt;draw();
+  vx+=(K*(tx-x)-D*vx)*dt;vy+=(K*(ty-y)-D*vy)*dt;x+=vx*dt;y+=vy*dt;if(!os.querySelector(".win"))draw();   /* GPU belongs to the app card while it animates */
   if(Math.abs(tx-x)+Math.abs(ty-y)+Math.abs(vx)+Math.abs(vy)>.004)raf=requestAnimationFrame(step);else{raf=0;last=0}}
  const still=()=>{cancelAnimationFrame(raf);raf=last=tx=ty=x=y=vx=vy=0;wall.style.rotate='';draw()};
  window.auraTilt=(a,b)=>{if(!tilting)return;tx=a;ty=b;if(!raf)raf=requestAnimationFrame(step)};
@@ -833,8 +833,8 @@ function homeIn(){glassIcons();if(!document.body.animate)return;
  $('#dock').animate([{transform:'translateY(90px)'},{transform:'none'}],{duration:1000,delay:90,easing:E,fill:'backwards'})}
 const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 /* icon hiding is reference-counted: an older window finishing its close can no longer un-hide an icon a newer window is still flying from/to */
-const hideI=x=>{const t=x.parentNode;t._h=(t._h||0)+1;t.classList.add('gone')};
-const relW=w=>{if(w._rel)return;w._rel=1;w._hide.forEach(x=>{const t=x.parentNode;t._h=Math.max(0,(t._h||0)-1);if(!t._h)t.classList.remove('gone')})};
+const hideI=x=>{const t=x.parentNode;t._gone=(t._gone||0)+1;t.classList.add('gone')};
+const relW=w=>{if(w._rel)return;w._rel=1;w._hide.forEach(x=>{const t=x.parentNode;t._gone=Math.max(0,(t._gone||0)-1);if(!t._gone)t.classList.remove('gone')})};
 /* the card is the .win box itself (left/top/width/height/radius) and only the content is scaled by transform: a rounded-rect clip is cheap, an animated clip-path mask is re-rasterised every frame */
 const radCss=(rad,sx,sy)=>`${(Math.max(0,rad)/sx).toFixed(1)}px / ${(Math.max(0,rad)/sy).toFixed(1)}px`;
 function setCard(w,q){const k=w._k||1,sx=Math.max(.001,q.width/os.clientWidth)*k,sy=Math.max(.001,q.height/os.clientHeight)*k,f=w._wi.style;f.transform=`translate3d(${q.left}px,${q.top}px,0) scale(${sx},${sy})`;f.borderRadius=radCss(q.rad,sx,sy)}
